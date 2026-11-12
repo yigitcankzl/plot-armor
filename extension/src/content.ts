@@ -5,7 +5,7 @@ import type { FeedItem, Shield, Stats } from '../../shared/types';
 // One selector list for every supported site; keep in sync with content.css.
 const ITEMS = [
   'ytd-rich-item-renderer', 'ytd-video-renderer', 'ytd-compact-video-renderer', 'ytd-reel-item-renderer',
-  'ytd-grid-video-renderer', 'ytd-playlist-renderer', 'yt-lockup-view-model', 'ytm-shorts-lockup-view-model',
+  'ytd-grid-video-renderer', 'ytd-playlist-renderer', 'yt-lockup-view-model', 'ytm-shorts-lockup-view-model', 'ytd-comment-view-model',
   'shreddit-post', 'shreddit-comment div[slot="comment"]', '.thing.link', 'article[data-testid="tweet"]', '[data-ss-item]',
 ].join(',');
 const BATCH = 12;
@@ -23,10 +23,11 @@ const hash = (s: string) => {
 };
 const stats = (delta: Partial<Stats>) => chrome.runtime.sendMessage({ type: 'stats', delta }).catch(() => {});
 
-function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler', why = '') {
-  for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) {
-    node.dataset.ss = state;
-    if (state === 'spoiler') node.title = `Spoiler Shield: ${why} — click to reveal`;
+function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler', why = '', show = '') {
+  for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = state;
+  if (state === 'spoiler') {
+    el.dataset.ssShow = show; // shown by the CSS label over the blurred item
+    el.dataset.ssWhy = why;
   }
 }
 
@@ -48,7 +49,7 @@ function scan() {
     }
     const cached = verdicts.get(key);
     if (cached) {
-      mark(el, cached.spoiler ? 'spoiler' : 'safe', cached.why);
+      mark(el, cached.spoiler ? 'spoiler' : 'safe', cached.why, a.shield.title);
       continue;
     }
     mark(el, 'pending');
@@ -78,7 +79,7 @@ async function pump() {
     let hidden = 0;
     vs.forEach((v, i) => {
       verdicts.set(v.key, v);
-      if (batch[i].el.dataset.ss === 'pending') mark(batch[i].el, v.spoiler ? 'spoiler' : 'safe', v.why);
+      if (batch[i].el.dataset.ss === 'pending') mark(batch[i].el, v.spoiler ? 'spoiler' : 'safe', v.why, a.shield.title);
       hidden += Number(v.spoiler);
     });
     const onDevice = source === 'on_device';
@@ -91,7 +92,7 @@ async function pump() {
     });
   } catch (e) {
     console.warn('[Spoiler Shield] judge failed, keeping items hidden', e);
-    for (const b of batch) mark(b.el, 'spoiler', 'could not check — hidden to be safe');
+    for (const b of batch) mark(b.el, 'spoiler', 'Could not check it, so it stays hidden', a.shield.title);
   }
   busy = false;
   pump();
@@ -104,10 +105,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   e.stopPropagation();
   if (el.dataset.ss === 'spoiler') {
-    for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) {
-      node.dataset.ss = 'revealed';
-      node.removeAttribute('title');
-    }
+    for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = 'revealed';
   }
 }, true);
 
