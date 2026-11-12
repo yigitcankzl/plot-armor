@@ -1,30 +1,37 @@
-/* Blur-first: while a shield is active, every feed item's contents stay blurred until judged safe.
-   Children are blurred (not the item itself) so the item's ::before label stays readable. */
+/* Blur-first: while a show is protected, every feed item's contents stay blurred until judged safe.
+   Children are blurred, not the item, so our notice card (.pa-ov) on top stays sharp. */
 html.ss-on :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-reel-item-renderer,
   ytd-grid-video-renderer, ytd-playlist-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model, ytd-comment-view-model,
-  shreddit-post, shreddit-comment div[slot="comment"], .thing.link, article[data-testid="tweet"], [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > * {
+  shreddit-post, shreddit-comment div[slot="comment"], .thing.link, article[data-testid="tweet"], [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > :not(.pa-ov) {
   filter: blur(10px) saturate(0.4);
   transition: filter 0.25s ease;
 }
-html.ss-on [data-ss="pending"] > * { animation: ss-pulse 1.2s ease-in-out infinite; }
-@keyframes ss-pulse { 50% { opacity: 0.55; } }
+html.ss-on [data-ss="spoiler"] > :not(.pa-ov) { filter: blur(18px) grayscale(0.7) !important; }
+html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; }
 
-html.ss-on [data-ss="spoiler"] { position: relative; cursor: pointer; }
-html.ss-on [data-ss="spoiler"] > * { filter: blur(18px) grayscale(0.7) !important; }
-html.ss-on [data-ss="spoiler"][data-ss-show]::before {
-  content: "Spoiler hidden · " attr(data-ss-show) "\A" attr(data-ss-why) "\A" "Click to reveal";
-  white-space: pre-wrap;
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(12, 14, 20, 0.55);
-  color: #fff;
-  font: 600 13px/1.45 system-ui, sans-serif;
-  pointer-events: none;
+.pa-ov {
+  position: absolute; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 10px; border-radius: 12px; text-align: center; cursor: default;
+  background: rgba(12, 14, 20, 0.6); color: #fff; font: 500 13px/1.4 system-ui, sans-serif;
 }
+[data-ss="pending"] > .pa-ov { background: rgba(12, 14, 20, 0.25); }
+.pa-ov [data-label]::after { content: attr(data-label); }
+.pa-title { font-weight: 700; font-size: 14px; }
+.pa-why { opacity: 0.85; }
+.pa-src { opacity: 0.7; font-size: 11px; margin-top: 2px; }
+[data-ss="pending"] .pa-title { opacity: 0.8; animation: pa-pulse 1.2s ease-in-out infinite; }
+@keyframes pa-pulse { 50% { opacity: 0.35; } }
+.pa-row { display: flex; gap: 8px; margin-top: 4px; }
+.pa-btn {
+  font: 600 12px system-ui, sans-serif; cursor: pointer; border-radius: 99px; padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff;
+}
+.pa-show { background: #fff; color: #0c0e14; border-color: #fff; }
+.pa-btn:hover { filter: brightness(1.1); }
+
+/* Small tiles (Shorts, compact rows): a single chip. */
+.pa-compact { flex-direction: row; gap: 8px; padding: 6px; }
+.pa-compact :is(.pa-why, .pa-src, .pa-safe) { display: none; }
+.pa-compact .pa-title { font-size: 12px; }
+.pa-compact .pa-row { margin: 0; }

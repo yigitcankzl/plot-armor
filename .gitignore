@@ -4,3 +4,4 @@ web/public/js/
 config.json
 .firebase/
 *.log
+.claude/

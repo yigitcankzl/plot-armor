@@ -14,66 +14,78 @@ const setShields = (shields: Shield[]) => chrome.storage.local.set({ shields });
 const fmt = (n: number) => n.toLocaleString('en');
 
 function renderStats(s: Stats) {
+  $('s-hidden').textContent = fmt(Math.max(0, s.hidden));
   $('s-local').textContent = fmt(s.clearedLocally + s.judgedOnDevice);
   $('s-sent').textContent = fmt(s.cloudFeedChars);
   $('s-cloud').textContent = fmt(s.cloudCalls);
-  $('s-hidden').textContent = fmt(s.hidden);
 }
 
-async function renderShields() {
+function demoSynopses(episode: number) {
+  const n = (line: string) => +line.match(/E(\d+)/)![1];
+  return { seen: DEMO_EPISODES.filter((l) => n(l) <= episode), unseen: DEMO_EPISODES.filter((l) => n(l) > episode) };
+}
+
+async function render() {
   const shields = await getShields();
-  $('empty').hidden = shields.length > 0;
+  $('main').hidden = shields.length === 0;
+  $('add').hidden = shields.length > 0; // empty state = setup
   const ul = $('shields');
   ul.replaceChildren();
   for (const s of shields) {
     const li = document.createElement('li');
-    const where = s.season ? `S${s.season} · E${s.episode}` : s.note ?? '';
-    const src = s.profile ? { wikipedia: 'Wikipedia synopses', provided: 'provided synopses', 'model-knowledge': "Gemini's knowledge" }[s.profile.source] : 'no profile';
-    li.innerHTML = `<span class="t"></span><input type="checkbox" title="Active"><span class="b"></span>
-      <span class="actions"><button class="link next">Watched next episode</button><button class="link danger del">Remove</button></span>`;
+    const next = (s.episode ?? 0) + 1;
+    li.innerHTML = `<span class="t"></span><input type="checkbox" title="Protect me from this show"><span class="b"></span>
+      <span class="actions"><button class="link next"></button><button class="link danger del">Remove</button></span>`;
     li.querySelector('.t')!.textContent = s.title;
-    li.querySelector('.b')!.textContent = `Watched up to ${where} · profile from ${src}`;
+    li.querySelector('.b')!.textContent = `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for`;
+    li.querySelector('.next')!.textContent = `I watched E${next}`;
     const box = li.querySelector('input')!;
     box.checked = s.active;
     box.onchange = async () => setShields((await getShields()).map((x) => (x.id === s.id ? { ...x, active: box.checked } : x)));
     li.querySelector<HTMLButtonElement>('.del')!.onclick = async () => setShields((await getShields()).filter((x) => x.id !== s.id));
-    li.querySelector<HTMLButtonElement>('.next')!.onclick = () => {
-      const next = { ...s, episode: (s.episode ?? 0) + 1 };
-      addShield(next, s.id === 'demo' ? demoSynopses(next.episode) : undefined);
-    };
+    li.querySelector<HTMLButtonElement>('.next')!.onclick = () =>
+      addShield({ ...s, episode: next }, s.id === 'demo' ? demoSynopses(next) : undefined);
     ul.append(li);
   }
 }
 
 async function addShield(s: Shield, provided?: { seen: string[]; unseen: string[] }) {
   const status = $('add-status');
-  const btn = $<HTMLButtonElement>('add').querySelector('button')!;
+  $('add').hidden = false;
+  const btn = $<HTMLButtonElement>('add').querySelector<HTMLButtonElement>('button[type=submit]')!;
   btn.disabled = true;
-  status.textContent = `Building the spoiler profile for ${s.title} (one cloud call)…`;
+  status.textContent = `Learning what counts as a spoiler for ${s.title}… (one cloud call)`;
   try {
     s.profile = await engine('buildProfile', { shield: s, provided });
     chrome.runtime.sendMessage({ type: 'stats', delta: { cloudCalls: 1 } });
     await setShields([...(await getShields()).filter((x) => x.id !== s.id), s]);
-    status.textContent = `${s.profile!.spoilers.length} spoilers and ${s.profile!.terms.length} names to watch for. You're shielded.`;
+    status.textContent = '';
   } catch (e) {
-    status.textContent = `Couldn't build the profile: ${(e as Error).message}`;
+    status.textContent = `Couldn't set it up: ${(e as Error).message}`;
   } finally {
     btn.disabled = false;
   }
 }
 
+const updateWhere = () => {
+  const s = +$<HTMLInputElement>('season').value || 1;
+  const e = +$<HTMLInputElement>('episode').value || 0;
+  $('where').textContent = e ? `Everything after S${s}·E${e} stays hidden.` : `Everything from season ${s} on stays hidden.`;
+};
+$('season').oninput = $('episode').oninput = updateWhere;
+updateWhere();
+
 $('add').onsubmit = (e) => {
   e.preventDefault();
-  const title = $<HTMLInputElement>('title').value.trim();
-  const season = +$<HTMLInputElement>('season').value || 1;
-  const episode = +$<HTMLInputElement>('episode').value || 0;
-  addShield({ id: crypto.randomUUID(), title, season, episode, active: true });
+  addShield({
+    id: crypto.randomUUID(),
+    title: $<HTMLInputElement>('title').value.trim(),
+    season: +$<HTMLInputElement>('season').value || 1,
+    episode: +$<HTMLInputElement>('episode').value || 0,
+    active: true,
+  });
 };
-
-function demoSynopses(episode: number) {
-  const n = (line: string) => +line.match(/E(\d+)/)![1];
-  return { seen: DEMO_EPISODES.filter((l) => n(l) <= episode), unseen: DEMO_EPISODES.filter((l) => n(l) > episode) };
-}
+$('show-add').onclick = () => ($('add').hidden = !$('add').hidden);
 
 $('demo').onclick = async () => {
   const { season, episode } = DEMO_BOUNDARY;
@@ -86,18 +98,20 @@ $('reset').onclick = () => chrome.storage.local.set({ stats: emptyStats() });
 
 chrome.storage.onChanged.addListener((c) => {
   if (c.stats) renderStats((c.stats.newValue as Stats) ?? emptyStats());
-  if (c.shields) renderShields();
+  if (c.shields) render();
 });
 chrome.storage.local.get('stats').then(({ stats }) => renderStats((stats as Stats) ?? emptyStats()));
-renderShields();
+render();
 
 engine('status').then(
   ({ onDevice }) => {
     const pill = $('mode');
     const ready = onDevice === 'available';
-    pill.textContent = ready ? 'Gemini Nano on this device' : onDevice === 'downloading' ? 'Downloading Gemini Nano…' : 'Cloud mode';
+    pill.textContent = ready ? 'On this device' : onDevice === 'downloading' ? 'Downloading on-device AI…' : 'Cloud (no on-device AI)';
     pill.className = `pill ${ready ? 'on-device' : 'cloud'}`;
-    pill.title = ready ? 'Feed checks never leave this computer.' : 'No on-device model: feed titles of shielded shows are checked in the cloud.';
+    pill.title = ready
+      ? 'Gemini Nano runs on this computer: your feed never leaves it.'
+      : 'This browser has no on-device model yet, so titles about your shows are checked in the cloud.';
     $('enable').hidden = !['downloadable', 'downloading'].includes(onDevice);
   },
   () => ($('mode').textContent = 'Engine offline'),

@@ -1,17 +1,17 @@
 // Service worker: keeps the offscreen engine alive, routes engine calls, owns the stats counter.
 import { emptyStats, type Stats } from '../../shared/types';
 
+let creating: Promise<void> | null = null; // one shared creation, so concurrent callers all wait for it
 async function ensureOffscreen() {
-  if (await chrome.offscreen.hasDocument()) return;
-  try {
-    await chrome.offscreen.createDocument({
+  if (await chrome.offscreen.hasDocument()) return creating ?? undefined;
+  creating ??= chrome.offscreen
+    .createDocument({
       url: 'offscreen.html',
       reasons: [chrome.offscreen.Reason.IFRAME_SCRIPTING],
       justification: 'Hosts the Spoiler Shield engine page that runs Firebase AI Logic (Gemini Nano on-device, Gemini in the cloud).',
-    });
-  } catch (e) {
-    if (!String(e).includes('Only a single offscreen')) throw e; // created concurrently
-  }
+    })
+    .finally(() => (creating = null));
+  return creating;
 }
 
 async function addStats(delta: Partial<Stats>) {

@@ -1,4 +1,5 @@
-// Content script: finds feed items, clears unrelated ones locally, sends related ones to the engine in batches.
+// Content script: finds feed items, clears unrelated ones locally, sends related ones to the engine in batches,
+// and puts a notice card over the ones that would spoil.
 import { compileTerms, mentions } from '../../shared/prefilter';
 import type { FeedItem, Shield, Stats } from '../../shared/types';
 
@@ -11,8 +12,10 @@ const ITEMS = [
 const BATCH = 12;
 
 type Active = { shield: Shield; re: RegExp | null };
+type Judged = { spoiler: boolean; source: string };
 let active: Active[] = [];
-const verdicts = new Map<string, { spoiler: boolean; why: string }>(); // per page, by item key
+let allowed = new Set<string>(); // items the user marked "not a spoiler"
+const verdicts = new Map<string, Judged>(); // per page, by item key
 const queue: { el: HTMLElement; item: FeedItem; a: Active }[] = [];
 let busy = false;
 
@@ -22,13 +25,46 @@ const hash = (s: string) => {
   return String(h);
 };
 const stats = (delta: Partial<Stats>) => chrome.runtime.sendMessage({ type: 'stats', delta }).catch(() => {});
+const where = (s: Shield) => (s.season ? `S${s.season}·E${s.episode}` : 'where you are');
 
-function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler', why = '', show = '') {
-  for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = state;
-  if (state === 'spoiler') {
-    el.dataset.ssShow = show; // shown by the CSS label over the blurred item
-    el.dataset.ssWhy = why;
+/** Overlay text lives in data-label + CSS content, so it never shows up in the item's innerText (which we hash). */
+function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
+  el.querySelector(':scope > .pa-ov')?.remove();
+  if (!a) return;
+  const ov = document.createElement('div');
+  ov.className = 'pa-ov';
+  if (el.getBoundingClientRect().height < 140) ov.classList.add('pa-compact');
+  const line = (cls: string, label: string) => {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.dataset.label = label;
+    ov.append(d);
+  };
+  if (!j) {
+    line('pa-title', 'Checking…');
+  } else {
+    // The reason is about *where* in the show, never what happens (a reason must not spoil).
+    line('pa-title', `Spoiler hidden · ${a.shield.title}`);
+    line('pa-why', `Talks about events after ${where(a.shield)}`);
+    const row = document.createElement('div');
+    row.className = 'pa-row';
+    for (const [act, label] of [['show', 'Show'], ['safe', 'Not a spoiler']]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pa-btn pa-${act}`;
+      b.dataset.act = act;
+      b.dataset.label = label;
+      row.append(b);
+    }
+    ov.append(row);
+    line('pa-src', j.source === 'on_device' ? 'Checked on this device' : j.source === 'in_cloud' ? 'Checked in the cloud' : 'Could not check, hidden to be safe');
   }
+  el.append(ov);
+}
+
+function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler' | 'revealed', a: Active | null = null, j: Judged | null = null) {
+  for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = state;
+  overlay(el, state === 'pending' || state === 'spoiler' ? a : null, state === 'spoiler' ? j : null);
 }
 
 function scan() {
@@ -41,18 +77,19 @@ function scan() {
     if (el.dataset.ssText === h) continue; // already judged this content (YouTube recycles nodes)
     el.dataset.ssText = h;
     const key = el.querySelector('a[href]')?.getAttribute('href') || h;
+    el.dataset.ssKey = key;
     const a = active.find((x) => mentions(x.re, text));
-    if (!a) {
+    if (!a || allowed.has(key)) {
       mark(el, 'safe');
       stats({ clearedLocally: 1 });
       continue;
     }
     const cached = verdicts.get(key);
     if (cached) {
-      mark(el, cached.spoiler ? 'spoiler' : 'safe', cached.why, a.shield.title);
+      mark(el, cached.spoiler ? 'spoiler' : 'safe', a, cached);
       continue;
     }
-    mark(el, 'pending');
+    mark(el, 'pending', a);
     queue.push({ el, item: { key, text }, a });
   }
   pump();
@@ -78,9 +115,11 @@ async function pump() {
     const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string }[]; source: string };
     let hidden = 0;
     vs.forEach((v, i) => {
-      verdicts.set(v.key, v);
-      if (batch[i].el.dataset.ss === 'pending') mark(batch[i].el, v.spoiler ? 'spoiler' : 'safe', v.why, a.shield.title);
+      const j = { spoiler: v.spoiler, source };
+      verdicts.set(v.key, j);
+      if (batch[i].el.dataset.ss === 'pending') mark(batch[i].el, v.spoiler ? 'spoiler' : 'safe', a, j);
       hidden += Number(v.spoiler);
+      if (v.spoiler) console.debug('[Spoiler Shield] hidden:', v.why); // model's reason stays out of the UI: it could spoil
     });
     const onDevice = source === 'on_device';
     stats({
@@ -92,26 +131,32 @@ async function pump() {
     });
   } catch (e) {
     console.warn('[Spoiler Shield] judge failed, keeping items hidden', e);
-    for (const b of batch) mark(b.el, 'spoiler', 'Could not check it, so it stays hidden', a.shield.title);
+    for (const b of batch) mark(b.el, 'spoiler', a, { spoiler: true, source: 'error' });
   }
   busy = false;
   pump();
 }
 
-// Click on a hidden item reveals it instead of opening it.
+// Hidden items never open on click; only the card's buttons act.
 document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-ss="spoiler"], [data-ss="pending"]');
   if (!el) return;
   e.preventDefault();
   e.stopPropagation();
-  if (el.dataset.ss === 'spoiler') {
-    for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = 'revealed';
+  const act = (e.target as HTMLElement).closest<HTMLElement>('.pa-btn')?.dataset.act;
+  if (!act || el.dataset.ss !== 'spoiler') return;
+  mark(el, 'revealed');
+  if (act === 'safe' && el.dataset.ssKey) {
+    allowed.add(el.dataset.ssKey);
+    chrome.storage.local.set({ allowed: [...allowed].slice(-500) }); // ponytail: capped list, per-show lists if needed
+    stats({ hidden: -1 });
   }
 }, true);
 
 async function load() {
-  const { shields = [] } = (await chrome.storage.local.get('shields')) as { shields?: Shield[] };
-  active = shields.filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
+  const got = (await chrome.storage.local.get(['shields', 'allowed'])) as { shields?: Shield[]; allowed?: string[] };
+  allowed = new Set(got.allowed ?? []);
+  active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);
   verdicts.clear();
   queue.length = 0;
