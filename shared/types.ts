@@ -1,0 +1,51 @@
+// Shapes shared by the extension and the hosted engine page.
+
+/** What the viewer has told us about one show/game/match. */
+export interface Shield {
+  id: string;
+  title: string;
+  season?: number;
+  episode?: number; // last episode the viewer has finished
+  note?: string; // free text, e.g. "haven't finished chapter 3"
+  active: boolean;
+  profile?: SpoilerProfile;
+}
+
+/** Built once in the cloud; used on-device for every feed item. */
+export interface SpoilerProfile {
+  show: string;
+  boundary: string; // e.g. "Season 2, episode 4"
+  terms: string[]; // names/places/aliases that make an item "about the show"
+  seen_summary: string; // what the viewer already knows
+  spoilers: string[]; // facts the viewer must not learn yet
+  source: 'wikipedia' | 'provided' | 'model-knowledge';
+}
+
+export interface FeedItem {
+  key: string; // stable id (URL or text hash)
+  text: string; // visible text of the tile/post
+}
+
+export interface Verdict {
+  key: string;
+  spoiler: boolean;
+  why: string;
+  by: 'keyword-clear' | 'on_device' | 'in_cloud';
+}
+
+export interface EngineStatus {
+  onDevice: 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'no-api';
+}
+
+export interface Stats {
+  clearedLocally: number; // never needed a model: unrelated to any shield
+  judgedOnDevice: number;
+  judgedInCloud: number;
+  cloudCalls: number;
+  cloudFeedChars: number; // feed text that left the device (cloud fallback only)
+  hidden: number;
+}
+
+export const emptyStats = (): Stats => ({
+  clearedLocally: 0, judgedOnDevice: 0, judgedInCloud: 0, cloudCalls: 0, cloudFeedChars: 0, hidden: 0,
+});

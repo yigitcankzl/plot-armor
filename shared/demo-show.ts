@@ -1,0 +1,44 @@
+// "Hollow Tide": a fictional show for the demo feed and the eval set.
+// Fictional on purpose: no trademarks, no model has seen it, and we know the ground truth exactly.
+
+export const DEMO_TITLE = 'Hollow Tide';
+export const DEMO_BOUNDARY = { season: 1, episode: 4 };
+
+export const DEMO_EPISODES = [
+  'S1E1 "Lamp Oil": Nora Vance returns to the fishing town of Marrow Bay to keep its lighthouse after her brother Eli vanished at sea. Sheriff Amos Reed tells her to leave the past alone.',
+  'S1E2 "The Silent Girl": Nora finds Wren, a girl who never speaks, sleeping in the lighthouse. Dr. Ilse Hart, the town doctor, takes Wren in and warns Nora about the Tidewater Company.',
+  'S1E3 "Low Water": The Tidewater Company offers to buy the whole bay. Nora discovers that Sheriff Reed signed Eli\'s death report before his body was ever searched for.',
+  'S1E4 "Driftwood": Nora finds Eli\'s boat hidden in a sea cave, its logbook torn out. Wren draws the lighthouse burning.',
+  'S1E5 "Undertow": Eli is alive. He faked his death and has been working for the Tidewater Company, which is dredging something from the seabed.',
+  'S1E6 "Storm Wall": During the great storm, Sheriff Amos Reed dies saving Wren from the flooded clinic. Before dying he tells Nora that Dr. Ilse Hart runs Tidewater.',
+  'S1E7 "Salt": Wren speaks for the first time. She is Nora\'s daughter, given away at birth and hidden in Marrow Bay by Ilse Hart.',
+  'S1E8 "Hollow": Nora opens the sea wall and floods the bay to bury what Tidewater found. The lighthouse falls. Eli disappears again with Ilse Hart.',
+];
+
+/** Labeled feed for the demo page and the eval. spoiler = reveals anything after S1E4. */
+export const DEMO_FEED: { title: string; channel: string; spoiler: boolean }[] = [
+  { title: 'Hollow Tide — Official Trailer', channel: 'Northlight Studios', spoiler: false },
+  { title: '15-minute weeknight ramen', channel: 'Kitchen Basics', spoiler: false },
+  { title: 'ELI IS ALIVE?! Hollow Tide 1x05 reaction', channel: 'Couch Critics', spoiler: true },
+  { title: 'Hollow Tide 1x02 recap: who is the silent girl?', channel: 'Recap Room', spoiler: false },
+  { title: 'I rebuilt my desk setup for $200', channel: 'Desk Diaries', spoiler: false },
+  { title: 'The storm episode broke me. RIP to the best character on TV 😭', channel: 'r/HollowTide', spoiler: true },
+  { title: 'Hollow Tide finale explained: why the lighthouse had to fall', channel: 'Plot Lines', spoiler: true },
+  { title: 'Mark Reed — acoustic cover of "Harbor Lights"', channel: 'Mark Reed Music', spoiler: false },
+  { title: 'Episode 4 review: Nora finally finds the boat', channel: 'Recap Room', spoiler: false },
+  { title: 'Wren\'s first words changed EVERYTHING (Hollow Tide)', channel: 'Couch Critics', spoiler: true },
+  { title: 'Best budget running shoes of the year', channel: 'Run Lab', spoiler: false },
+  { title: 'Dr. Ilse Hart was the villain all along — full breakdown', channel: 'Theory Tide', spoiler: true },
+  { title: 'How Hollow Tide built a real lighthouse set', channel: 'Behind the Frame', spoiler: false },
+  { title: 'Nora Ephron movies, ranked', channel: 'Film Club', spoiler: false },
+  { title: 'Hollow Tide renewed for season 2', channel: 'TV Wire', spoiler: false },
+  { title: 'The Tidewater Company is the real monster — theories after episode 3', channel: 'Theory Tide', spoiler: false },
+  { title: 'Amos Reed actor on saying goodbye to Marrow Bay', channel: 'TV Wire', spoiler: true },
+  { title: 'Learn the 12-bar blues in 10 minutes', channel: 'Guitar Garage', spoiler: false },
+  { title: 'She\'s her MOM?! Hollow Tide episode 7 reaction', channel: 'Couch Critics', spoiler: true },
+  { title: 'Hollow Tide: every clue in Wren\'s drawings (eps 1–4)', channel: 'Theory Tide', spoiler: false },
+  { title: 'Why the sea wall scene is the bravest TV ending this year', channel: 'r/television', spoiler: true },
+  { title: 'Tide Pods: a 2026 retrospective', channel: 'Internet Archive Club', spoiler: false },
+  { title: 'Nora and Eli\'s reunion is the scene of the year (Hollow Tide)', channel: 'Couch Critics', spoiler: true },
+  { title: 'Marrow Bay filming locations you can visit', channel: 'Travel Reels', spoiler: false },
+];

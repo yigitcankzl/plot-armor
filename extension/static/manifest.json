@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Spoiler Shield",
+  "version": "0.1.0",
+  "description": "Hides spoilers by meaning, not keywords. Gemini Nano judges your feed on-device; the cloud is asked once per show.",
+  "permissions": ["storage", "offscreen"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Spoiler Shield" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.reddit.com/*",
+        "https://old.reddit.com/*",
+        "https://x.com/*",
+        "__ENGINE_ORIGIN__/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

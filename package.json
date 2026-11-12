@@ -1,0 +1,22 @@
+{
+  "name": "spoiler-shield",
+  "version": "1.0.0",
+  "description": "Chrome extension that hides spoilers by meaning, with Firebase AI Logic hybrid inference (Gemini Nano on-device + Gemini in the cloud).",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "serve": "python3 -m http.server 5050 -d web/public",
+    "test": "node shared/prefilter.ts"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "firebase": "^13.3.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.7",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

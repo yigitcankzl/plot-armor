@@ -1,0 +1,129 @@
+// Content script: finds feed items, clears unrelated ones locally, sends related ones to the engine in batches.
+import { compileTerms, mentions } from '../../shared/prefilter';
+import type { FeedItem, Shield, Stats } from '../../shared/types';
+
+// One selector list for every supported site; keep in sync with content.css.
+const ITEMS = [
+  'ytd-rich-item-renderer', 'ytd-video-renderer', 'ytd-compact-video-renderer', 'ytd-reel-item-renderer',
+  'ytd-grid-video-renderer', 'ytd-playlist-renderer', 'yt-lockup-view-model', 'ytm-shorts-lockup-view-model',
+  'shreddit-post', 'shreddit-comment div[slot="comment"]', '.thing.link', 'article[data-testid="tweet"]', '[data-ss-item]',
+].join(',');
+const BATCH = 12;
+
+type Active = { shield: Shield; re: RegExp | null };
+let active: Active[] = [];
+const verdicts = new Map<string, { spoiler: boolean; why: string }>(); // per page, by item key
+const queue: { el: HTMLElement; item: FeedItem; a: Active }[] = [];
+let busy = false;
+
+const hash = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+  return String(h);
+};
+const stats = (delta: Partial<Stats>) => chrome.runtime.sendMessage({ type: 'stats', delta }).catch(() => {});
+
+function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler', why = '') {
+  for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) {
+    node.dataset.ss = state;
+    if (state === 'spoiler') node.title = `Spoiler Shield: ${why} — click to reveal`;
+  }
+}
+
+function scan() {
+  if (!active.length) return;
+  for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
+    if (el.parentElement?.closest(ITEMS)) continue; // handled by its outermost item
+    const text = el.innerText.trim().slice(0, 400);
+    if (!text) continue; // still loading; CSS keeps it blurred
+    const h = hash(text);
+    if (el.dataset.ssText === h) continue; // already judged this content (YouTube recycles nodes)
+    el.dataset.ssText = h;
+    const key = el.querySelector('a[href]')?.getAttribute('href') || h;
+    const a = active.find((x) => mentions(x.re, text));
+    if (!a) {
+      mark(el, 'safe');
+      stats({ clearedLocally: 1 });
+      continue;
+    }
+    const cached = verdicts.get(key);
+    if (cached) {
+      mark(el, cached.spoiler ? 'spoiler' : 'safe', cached.why);
+      continue;
+    }
+    mark(el, 'pending');
+    queue.push({ el, item: { key, text }, a });
+  }
+  pump();
+}
+
+async function pump() {
+  if (busy || !queue.length) return;
+  busy = true;
+  // On-device prompts run one at a time, so judge what's on screen first.
+  const onScreen = (el: HTMLElement) => el.getBoundingClientRect().top < innerHeight * 1.5;
+  queue.sort((x, y) => Number(onScreen(y.el)) - Number(onScreen(x.el)));
+  const a = queue[0].a;
+  const batch: typeof queue = [];
+  for (let i = 0; i < queue.length && batch.length < BATCH; ) {
+    if (queue[i].a === a) batch.push(...queue.splice(i, 1));
+    else i++;
+  }
+  try {
+    const r = await chrome.runtime.sendMessage({
+      type: 'engine', method: 'judge', params: { profile: a.shield.profile, items: batch.map((b) => b.item) },
+    });
+    if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
+    const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string }[]; source: string };
+    let hidden = 0;
+    vs.forEach((v, i) => {
+      verdicts.set(v.key, v);
+      if (batch[i].el.dataset.ss === 'pending') mark(batch[i].el, v.spoiler ? 'spoiler' : 'safe', v.why);
+      hidden += Number(v.spoiler);
+    });
+    const onDevice = source === 'on_device';
+    stats({
+      hidden,
+      judgedOnDevice: onDevice ? batch.length : 0,
+      judgedInCloud: onDevice ? 0 : batch.length,
+      cloudCalls: onDevice ? 0 : 1,
+      cloudFeedChars: onDevice ? 0 : batch.reduce((n, b) => n + b.item.text.length, 0),
+    });
+  } catch (e) {
+    console.warn('[Spoiler Shield] judge failed, keeping items hidden', e);
+    for (const b of batch) mark(b.el, 'spoiler', 'could not check — hidden to be safe');
+  }
+  busy = false;
+  pump();
+}
+
+// Click on a hidden item reveals it instead of opening it.
+document.addEventListener('click', (e) => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-ss="spoiler"], [data-ss="pending"]');
+  if (!el) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (el.dataset.ss === 'spoiler') {
+    for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) {
+      node.dataset.ss = 'revealed';
+      node.removeAttribute('title');
+    }
+  }
+}, true);
+
+async function load() {
+  const { shields = [] } = (await chrome.storage.local.get('shields')) as { shields?: Shield[] };
+  active = shields.filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
+  document.documentElement.classList.toggle('ss-on', active.length > 0);
+  verdicts.clear();
+  queue.length = 0;
+  document.querySelectorAll<HTMLElement>('[data-ss-text]').forEach((el) => delete el.dataset.ssText); // re-judge everything
+  scan();
+}
+
+let scheduled = 0;
+new MutationObserver(() => {
+  if (!scheduled) scheduled = window.setTimeout(() => ((scheduled = 0), scan()), 120);
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+chrome.storage.onChanged.addListener((c) => c.shields && load());
+load();

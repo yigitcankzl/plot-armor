@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "public": "web/public",
+    "headers": [
+      {
+        "source": "/engine.html",
+        "headers": [{ "key": "Content-Security-Policy", "value": "frame-ancestors 'self' chrome-extension:" }]
+      }
+    ]
+  }
+}

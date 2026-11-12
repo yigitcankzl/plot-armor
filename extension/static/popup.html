@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+<body>
+  <header>
+    <h1>Spoiler Shield</h1>
+    <span id="mode" class="pill">checking…</span>
+  </header>
+
+  <section id="stats" class="stats">
+    <div><b id="s-local">0</b><span>checks on this device</span></div>
+    <div><b id="s-sent">0</b><span>feed characters sent</span></div>
+    <div><b id="s-cloud">0</b><span>cloud calls</span></div>
+    <div><b id="s-hidden">0</b><span>spoilers hidden</span></div>
+  </section>
+
+  <section>
+    <h2>Your shields</h2>
+    <ul id="shields"></ul>
+    <p id="empty" class="muted">Nothing shielded yet. Add a show you're watching.</p>
+  </section>
+
+  <form id="add">
+    <input id="title" placeholder="Show, e.g. Severance" required autocomplete="off">
+    <div class="row">
+      <label>Season <input id="season" type="number" min="1" value="1"></label>
+      <label>Last watched ep. <input id="episode" type="number" min="0" value="1"></label>
+    </div>
+    <button type="submit">Shield me</button>
+    <p id="add-status" class="muted" role="status"></p>
+  </form>
+
+  <footer>
+    <button id="demo" class="link">Try the demo feed</button>
+    <button id="enable" class="link" hidden>Enable on-device AI</button>
+    <button id="reset" class="link">Reset counter</button>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/* Blur-first: every feed item is hidden until judged safe (only while a shield is active). */
+html.ss-on :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-reel-item-renderer,
+  ytd-grid-video-renderer, ytd-playlist-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model,
+  shreddit-post, shreddit-comment div[slot="comment"], .thing.link, article[data-testid="tweet"], [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) {
+  filter: blur(10px) saturate(0.4);
+  transition: filter 0.25s ease;
+}
+html.ss-on [data-ss="spoiler"] {
+  filter: blur(18px) grayscale(0.7) !important;
+  cursor: pointer;
+}
+html.ss-on [data-ss="pending"] {
+  animation: ss-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ss-pulse { 50% { opacity: 0.55; } }
