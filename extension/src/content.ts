@@ -15,6 +15,7 @@ type Active = { shield: Shield; re: RegExp | null };
 type Judged = { spoiler: boolean; source: string };
 let active: Active[] = [];
 let allowed = new Set<string>(); // items the user marked "not a spoiler"
+let cloudOk = false; // user consented to cloud checks when there is no on-device model
 const verdicts = new Map<string, Judged>(); // per page, by item key
 const queue: { el: HTMLElement; item: FeedItem; a: Active }[] = [];
 let busy = false;
@@ -57,7 +58,11 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
       row.append(b);
     }
     ov.append(row);
-    line('pa-src', j.source === 'on_device' ? 'Checked on this device' : j.source === 'in_cloud' ? 'Checked in the cloud' : 'Could not check, hidden to be safe');
+    line('pa-src', {
+      on_device: 'Checked on this device',
+      in_cloud: 'Checked in the cloud',
+      consent: 'Not checked: no on-device AI here. Allow cloud checks in the extension menu',
+    }[j.source] ?? 'Could not check, hidden to be safe');
   }
   el.append(ov);
 }
@@ -109,7 +114,7 @@ async function pump() {
   }
   try {
     const r = await chrome.runtime.sendMessage({
-      type: 'engine', method: 'judge', params: { profile: a.shield.profile, items: batch.map((b) => b.item) },
+      type: 'engine', method: 'judge', params: { profile: a.shield.profile, items: batch.map((b) => b.item), allowCloud: cloudOk },
     });
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
     const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string }[]; source: string };
@@ -131,7 +136,8 @@ async function pump() {
     });
   } catch (e) {
     console.warn('[Spoiler Shield] judge failed, keeping items hidden', e);
-    for (const b of batch) mark(b.el, 'spoiler', a, { spoiler: true, source: 'error' });
+    const source = String(e).includes('NEEDS_CLOUD_CONSENT') ? 'consent' : 'error';
+    for (const b of batch) mark(b.el, 'spoiler', a, { spoiler: true, source });
   }
   busy = false;
   pump();
@@ -154,8 +160,9 @@ document.addEventListener('click', (e) => {
 }, true);
 
 async function load() {
-  const got = (await chrome.storage.local.get(['shields', 'allowed'])) as { shields?: Shield[]; allowed?: string[] };
+  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk'])) as { shields?: Shield[]; allowed?: string[]; cloudOk?: boolean };
   allowed = new Set(got.allowed ?? []);
+  cloudOk = !!got.cloudOk;
   active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);
   verdicts.clear();
@@ -168,5 +175,5 @@ let scheduled = 0;
 new MutationObserver(() => {
   if (!scheduled) scheduled = window.setTimeout(() => ((scheduled = 0), scan()), 120);
 }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-chrome.storage.onChanged.addListener((c) => c.shields && load());
+chrome.storage.onChanged.addListener((c) => (c.shields || c.cloudOk) && load());
 load();

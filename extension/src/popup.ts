@@ -93,12 +93,21 @@ $('demo').onclick = async () => {
   chrome.tabs.create({ url: `${__ENGINE_ORIGIN__}/demo.html` });
 };
 
-$('enable').onclick = () => chrome.tabs.create({ url: `${__ENGINE_ORIGIN__}/setup.html` });
+$('enable').onclick = $('enable2').onclick = () => chrome.tabs.create({ url: `${__ENGINE_ORIGIN__}/setup.html` });
+$('allow-cloud').onclick = () => chrome.storage.local.set({ cloudOk: true });
+$('stop-cloud').onclick = () => chrome.storage.local.set({ cloudOk: false });
+let onDeviceReady = false;
+async function renderConsent() {
+  const { cloudOk } = await chrome.storage.local.get('cloudOk');
+  $('consent').hidden = onDeviceReady || !!cloudOk;
+  $('stop-cloud').hidden = onDeviceReady || !cloudOk;
+}
 $('reset').onclick = () => chrome.storage.local.set({ stats: emptyStats() });
 
 chrome.storage.onChanged.addListener((c) => {
   if (c.stats) renderStats((c.stats.newValue as Stats) ?? emptyStats());
   if (c.shields) render();
+  if (c.cloudOk) renderConsent();
 });
 chrome.storage.local.get('stats').then(({ stats }) => renderStats((stats as Stats) ?? emptyStats()));
 render();
@@ -113,6 +122,8 @@ engine('status').then(
       ? 'Gemini Nano runs on this computer: your feed never leaves it.'
       : 'This browser has no on-device model yet, so titles about your shows are checked in the cloud.';
     $('enable').hidden = !['downloadable', 'downloading'].includes(onDevice);
+    onDeviceReady = ready;
+    renderConsent();
   },
   () => ($('mode').textContent = 'Engine offline'),
 );

@@ -8,6 +8,15 @@
     <span id="mode" class="pill" title="">Checking…</span>
   </header>
 
+  <section id="consent" class="notice" hidden>
+    <b>No on-device AI on this computer yet</b>
+    <p>To check your feed here, Spoiler Shield would send the titles of posts that mention your shows to Google's Gemini in the cloud. Google may use that text to improve its products. Nothing else from the page is sent.</p>
+    <div class="buttons">
+      <button id="allow-cloud" class="primary small">Allow cloud checks</button>
+      <button id="enable2" class="link">Get on-device AI instead</button>
+    </div>
+  </section>
+
   <section id="main" hidden>
     <div class="hero"><b id="s-hidden">0</b><span>spoilers hidden</span></div>
     <p class="line">
@@ -25,6 +34,7 @@
       <label>Last episode you watched <input id="episode" type="number" min="0" value="1"></label>
     </div>
     <p id="where" class="muted"></p>
+    <p class="muted">The show name is sent to Gemini once, to learn its story.</p>
     <button type="submit" class="primary">Protect me</button>
     <p id="add-status" class="muted" role="status"></p>
     <button type="button" id="demo" class="ghost">Try it on the demo feed</button>
@@ -32,6 +42,7 @@
 
   <footer>
     <button id="enable" class="primary small" hidden>Enable on-device AI</button>
+    <button id="stop-cloud" class="link" hidden>Stop cloud checks</button>
     <button id="reset" class="link">Reset counters</button>
   </footer>
   <script type="module" src="popup.js"></script>

@@ -6,7 +6,12 @@ import { profileFor } from './profile';
 const methods: Record<string, (p: any) => Promise<unknown>> = {
   status: async () => ({ onDevice: await onDeviceStatus() }),
   buildProfile: (p) => profileFor(p.shield, p.provided),
-  judge: (p) => judge(p.profile, p.items),
+  judge: async (p) => {
+    // Feed text may only go to the cloud with the user's consent. Checked here, not via ONLY_ON_DEVICE:
+    // the SDK sends every mode to the cloud when the browser has no LanguageModel API at all.
+    if (!p.allowCloud && (await onDeviceStatus()) !== 'available') throw new Error('NEEDS_CLOUD_CONSENT');
+    return judge(p.profile, p.items);
+  },
 };
 
 // Only our extension (any chrome-extension:// parent; Hosting also sets frame-ancestors) or same-origin pages may drive the engine.
