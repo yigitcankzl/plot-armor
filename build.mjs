@@ -11,6 +11,7 @@ const define = {
   __FIREBASE_CONFIG__: JSON.stringify(cfg.firebase),
   __RECAPTCHA_SITE_KEY__: JSON.stringify(cfg.recaptchaEnterpriseSiteKey || ''),
   __ENGINE_ORIGIN__: JSON.stringify(cfg.engineOrigin),
+  __APPCHECK_DEBUG_TOKEN__: JSON.stringify(cfg.appCheckDebugToken || ''),
 };
 const common = { bundle: true, target: 'chrome139', define, logLevel: 'info', sourcemap: true };
 

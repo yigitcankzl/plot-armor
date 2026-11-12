@@ -6,6 +6,7 @@ import type { FeedItem, SpoilerProfile } from '../../shared/types';
 
 declare const __FIREBASE_CONFIG__: Record<string, string>;
 declare const __RECAPTCHA_SITE_KEY__: string;
+declare const __APPCHECK_DEBUG_TOKEN__: string;
 
 // ponytail: model names are constants; move to Remote Config when we need to switch without a redeploy
 const CLOUD_JUDGE_MODEL = 'gemini-3.5-flash-lite';
@@ -14,8 +15,9 @@ const CLOUD_PROFILE_MODEL = 'gemini-3.8-flash';
 const app = initializeApp(__FIREBASE_CONFIG__);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 if (isLocal || !__RECAPTCHA_SITE_KEY__) {
-  // Prints a debug token in the console once; register it in Firebase console → App Check → Manage debug tokens.
-  (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  // Fixed token from config.json (gitignored), registered in Firebase console → App Check → Manage debug tokens.
+  // A fixed value matters: the engine runs in a partitioned iframe, so a generated token would differ per context.
+  (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = __APPCHECK_DEBUG_TOKEN__ || true;
 }
 initializeAppCheck(app, {
   provider: new ReCaptchaEnterpriseProvider(__RECAPTCHA_SITE_KEY__ || 'debug-only'),
