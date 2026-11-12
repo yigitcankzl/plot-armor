@@ -1,42 +1,61 @@
-// Eval page: runs the labeled demo feed through the real pipeline (prefilter → judge) and a keyword blocker.
+// Eval page: runs labeled feeds through the real pipeline (cloud profile → local prefilter → hybrid judge)
+// and through a keyword blocker set up the way a typical user would.
 import { DEMO_BOUNDARY, DEMO_EPISODES, DEMO_FEED, DEMO_TITLE } from '../../shared/demo-show';
+import { SEV_FEED, SEV_SHIELD } from '../../shared/eval-severance';
 import { compileTerms, mentions } from '../../shared/prefilter';
+import type { SpoilerProfile } from '../../shared/types';
 import { buildProfile, judge } from './ai';
+import { profileFor } from './profile';
+
+type Feed = { title: string; channel: string; spoiler: boolean }[];
+const n = (l: string) => +l.match(/E(\d+)/)![1];
+
+const SETS: Record<string, { feed: Feed; keywords: string[]; profile: () => Promise<SpoilerProfile> }> = {
+  'hollow-tide': {
+    feed: DEMO_FEED,
+    keywords: [DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay'],
+    profile: () => buildProfile({
+      title: DEMO_TITLE,
+      boundary: `Season ${DEMO_BOUNDARY.season}, episode ${DEMO_BOUNDARY.episode}`,
+      seen: DEMO_EPISODES.filter((l) => n(l) <= DEMO_BOUNDARY.episode),
+      unseen: DEMO_EPISODES.filter((l) => n(l) > DEMO_BOUNDARY.episode),
+    }, 'provided'),
+  },
+  severance: {
+    feed: SEV_FEED,
+    keywords: ['Severance', 'Lumon', 'Helly', 'Gemma', 'Mark Scout', 'Irving', 'Dylan', 'Cobel'],
+    profile: () => profileFor({ id: 'eval', active: true, ...SEV_SHIELD }),
+  },
+};
 
 const out = document.getElementById('out')!;
 const log = (s: string) => (out.textContent += s + '\n');
 
-function score(name: string, predicted: boolean[]) {
+function score(name: string, feed: Feed, predicted: boolean[]) {
   let tp = 0, fp = 0, fn = 0, tn = 0;
   predicted.forEach((p, i) => {
-    const y = DEMO_FEED[i].spoiler;
+    const y = feed[i].spoiler;
     if (p && y) tp++; else if (p && !y) fp++; else if (!p && y) fn++; else tn++;
   });
-  log(`${name.padEnd(28)} caught ${tp}/${tp + fn} spoilers · wrongly hid ${fp}/${fp + tn} safe items`);
-  return { tp, fp, fn, tn };
+  log(`${name.padEnd(18)} caught ${tp}/${tp + fn} spoilers · wrongly hid ${fp}/${fp + tn} safe items`);
 }
 
-document.getElementById('run')!.onclick = async () => {
+async function run(setName: string) {
+  const set = SETS[setName];
   out.textContent = '';
-  const texts = DEMO_FEED.map((v) => `${v.title}\n${v.channel}`);
+  log(`== ${setName}: ${set.feed.length} labeled items`);
+  const texts = set.feed.map((v) => `${v.title}\n${v.channel}`);
 
-  // Baseline: what a typical keyword blocker user would type in.
-  const kw = compileTerms([DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay']);
-  score('Keyword blocker', texts.map((t) => mentions(kw, t)));
+  const kw = compileTerms(set.keywords);
+  score('Keyword blocker', set.feed, texts.map((t) => mentions(kw, t)));
 
-  const n = (l: string) => +l.match(/E(\d+)/)![1];
   const t0 = performance.now();
-  const profile = await buildProfile({
-    title: DEMO_TITLE,
-    boundary: `Season ${DEMO_BOUNDARY.season}, episode ${DEMO_BOUNDARY.episode}`,
-    seen: DEMO_EPISODES.filter((l) => n(l) <= DEMO_BOUNDARY.episode),
-    unseen: DEMO_EPISODES.filter((l) => n(l) > DEMO_BOUNDARY.episode),
-  }, 'provided');
-  log(`profile: ${profile.terms.length} terms, ${profile.spoilers.length} spoiler facts (${Math.round(performance.now() - t0)} ms, cloud)`);
+  const profile = await set.profile();
+  log(`profile (${profile.source}): ${profile.terms.length} terms, ${profile.spoilers.length} spoiler facts · ${Math.round(performance.now() - t0)} ms, 1 cloud call`);
 
   const re = compileTerms([profile.show, ...profile.terms]);
   const related = texts.map((t, i) => ({ key: String(i), text: t })).filter((it) => mentions(re, it.text));
-  log(`prefilter: ${texts.length - related.length} items cleared locally, ${related.length} sent to the judge`);
+  log(`prefilter: ${texts.length - related.length} cleared locally, ${related.length} sent to the judge`);
 
   const predicted = texts.map(() => false);
   const sources = new Set<string>();
@@ -46,9 +65,12 @@ document.getElementById('run')!.onclick = async () => {
     sources.add(r.source);
     for (const v of r.verdicts) predicted[+v.key] = v.spoiler;
   }
-  log(`judge: ${related.length} items in ${Math.round(performance.now() - t1)} ms via ${[...sources].join(', ')}`);
-  score('Spoiler Shield', predicted);
-  DEMO_FEED.forEach((v, i) => {
-    if (predicted[i] !== v.spoiler) log(`  ${predicted[i] ? 'over-hid' : 'MISSED  '}: ${v.title}`);
-  });
-};
+  log(`judge: ${related.length} items in ${Math.round(performance.now() - t1)} ms via ${[...sources].join(', ') || '—'}`);
+  score('Spoiler Shield', set.feed, predicted);
+  set.feed.forEach((v, i) => predicted[i] !== v.spoiler && log(`  ${predicted[i] ? 'over-hid' : 'MISSED  '}: ${v.title}`));
+  (window as any).lastProfile = profile; // for inspection in DevTools
+}
+
+for (const btn of document.querySelectorAll<HTMLButtonElement>('button[data-set]')) {
+  btn.onclick = () => run(btn.dataset.set!).catch((e) => log(`error: ${e.message}`));
+}

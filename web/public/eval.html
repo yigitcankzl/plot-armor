@@ -5,8 +5,11 @@
 <link rel="stylesheet" href="style.css">
 <main>
   <h1>Eval: Spoiler Shield vs a keyword blocker</h1>
-  <p class="muted">24 labeled feed items for the fictional show <b>Hollow Tide</b>; the viewer has watched up to S1E4. Runs the real pipeline: one cloud call for the profile, then the hybrid judge (Gemini Nano if this Chrome has it, otherwise cloud).</p>
-  <button id="run">Run eval</button>
+  <p class="muted">Labeled feed items run through the real pipeline: one cloud call for the spoiler profile, a local prefilter, then the hybrid judge (Gemini Nano if this Chrome has it, otherwise the cloud).</p>
+  <p>
+    <button data-set="hollow-tide">Hollow Tide (fictional, watched to S1E4, 24 items)</button>
+    <button data-set="severance">Severance (watched to S2E4, 48 items, synopses from Wikipedia)</button>
+  </p>
   <pre id="out"></pre>
 </main>
 <script type="module" src="js/eval.js"></script>
