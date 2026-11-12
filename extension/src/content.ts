@@ -5,9 +5,18 @@ import type { FeedItem, Shield, Stats } from '../../shared/types';
 
 // One selector list for every supported site; keep in sync with content.css.
 const ITEMS = [
+  // YouTube (verified live 2026-11-12)
   'ytd-rich-item-renderer', 'ytd-video-renderer', 'ytd-compact-video-renderer', 'ytd-reel-item-renderer',
   'ytd-grid-video-renderer', 'ytd-playlist-renderer', 'yt-lockup-view-model', 'ytm-shorts-lockup-view-model', 'ytd-comment-view-model',
-  'shreddit-post', 'shreddit-comment div[slot="comment"]', '.thing.link', 'article[data-testid="tweet"]', '[data-ss-item]',
+  // New Reddit: feed posts are wrapped in <article>; comments must not be shreddit-comment itself (replies nest inside)
+  'article:has(> shreddit-post)', 'shreddit-post', 'shreddit-comment > div[slot="comment"]', 'reddit-pdp-right-rail-post',
+  'search-telemetry-tracker[view-events="search/view/post"]', 'search-telemetry-tracker[view-events="search/view/comment"]',
+  // Old Reddit
+  '.thing.link', '.search-result-link', '.thing.comment > .entry',
+  // X (signed in)
+  'article[data-testid="tweet"]', 'article[data-testid="notification"]', '[data-testid="trend"]', '[data-testid^="news_sidebar_article_"]',
+  // Our demo feed
+  '[data-ss-item]',
 ].join(',');
 const BATCH = 12;
 
@@ -26,15 +35,33 @@ const hash = (s: string) => {
   return String(h);
 };
 const stats = (delta: Partial<Stats>) => chrome.runtime.sendMessage({ type: 'stats', delta }).catch(() => {});
+/** Readable text of an item. innerText misses shadow/unslotted content and, on X, starts with name/handle/time. */
+function textOf(el: HTMLElement): string {
+  const tweetText = [...el.querySelectorAll<HTMLElement>('[data-testid="tweetText"], [data-testid="card.wrapper"]')].map((n) => n.innerText);
+  if (tweetText.length) return [...tweetText, ...[...el.querySelectorAll('img[alt]')].map((i) => i.getAttribute('alt'))].join('\n');
+  const post = el.matches('shreddit-post') ? el : el.querySelector(':scope > shreddit-post');
+  if (post) {
+    const body = post.querySelector('[slot="text-body"]')?.textContent ?? '';
+    return [post.getAttribute('post-title'), post.getAttribute('subreddit-prefixed-name'), body].filter(Boolean).join('\n');
+  }
+  return el.innerText;
+}
 const where = (s: Shield) => (s.season ? `S${s.season}·E${s.episode}` : 'where you are');
 
 /** Overlay text lives in data-label + CSS content, so it never shows up in the item's innerText (which we hash). */
 function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
   el.querySelector(':scope > .pa-ov')?.remove();
   if (!a) return;
+  if (el.shadowRoot) {
+    // An unslotted child of a shadow host may never render; content.css draws a ::before label instead.
+    el.dataset.ssShow = j ? `Spoiler hidden · ${a.shield.title} — click to reveal` : 'Checking…';
+    return;
+  }
   const ov = document.createElement('div');
   ov.className = 'pa-ov';
-  if (el.getBoundingClientRect().height < 140) ov.classList.add('pa-compact');
+  const r = el.getBoundingClientRect();
+  const compact = r.height < 140 || r.width < 260; // Shorts tiles, compact rows
+  if (compact) ov.classList.add('pa-compact');
   const line = (cls: string, label: string) => {
     const d = document.createElement('div');
     d.className = cls;
@@ -45,7 +72,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
     line('pa-title', 'Checking…');
   } else {
     // The reason is about *where* in the show, never what happens (a reason must not spoil).
-    line('pa-title', `Spoiler hidden · ${a.shield.title}`);
+    line('pa-title', compact ? 'Spoiler hidden' : `Spoiler hidden · ${a.shield.title}`);
     line('pa-why', `Talks about events after ${where(a.shield)}`);
     const row = document.createElement('div');
     row.className = 'pa-row';
@@ -76,7 +103,7 @@ function scan() {
   if (!active.length) return;
   for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
     if (el.parentElement?.closest(ITEMS)) continue; // handled by its outermost item
-    const text = el.innerText.trim().slice(0, 400);
+    const text = textOf(el).replace(/\s+/g, ' ').trim().slice(0, 400);
     if (!text) continue; // still loading; CSS keeps it blurred
     const h = hash(text);
     if (el.dataset.ssText === h) continue; // already judged this content (YouTube recycles nodes)
@@ -149,7 +176,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   e.preventDefault();
   e.stopPropagation();
-  const act = (e.target as HTMLElement).closest<HTMLElement>('.pa-btn')?.dataset.act;
+  const act = el.shadowRoot ? 'show' : (e.target as HTMLElement).closest<HTMLElement>('.pa-btn')?.dataset.act;
   if (!act || el.dataset.ss !== 'spoiler') return;
   mark(el, 'revealed');
   if (act === 'safe' && el.dataset.ssKey) {

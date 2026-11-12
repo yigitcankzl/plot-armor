@@ -2,7 +2,11 @@
    Children are blurred, not the item, so our notice card (.pa-ov) on top stays sharp. */
 html.ss-on :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-reel-item-renderer,
   ytd-grid-video-renderer, ytd-playlist-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model, ytd-comment-view-model,
-  shreddit-post, shreddit-comment div[slot="comment"], .thing.link, article[data-testid="tweet"], [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > :not(.pa-ov) {
+  article:has(> shreddit-post), shreddit-post, shreddit-comment > div[slot="comment"], reddit-pdp-right-rail-post,
+  search-telemetry-tracker[view-events="search/view/post"], search-telemetry-tracker[view-events="search/view/comment"],
+  .thing.link, .search-result-link, .thing.comment > .entry,
+  article[data-testid="tweet"], article[data-testid="notification"], [data-testid="trend"], [data-testid^="news_sidebar_article_"],
+  [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > :not(.pa-ov) {
   filter: blur(10px) saturate(0.4);
   transition: filter 0.25s ease;
 }
@@ -31,7 +35,14 @@ html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; }
 .pa-btn:hover { filter: brightness(1.1); }
 
 /* Small tiles (Shorts, compact rows): a single chip. */
-.pa-compact { flex-direction: row; gap: 8px; padding: 6px; }
+.pa-compact { gap: 6px; padding: 6px; }
 .pa-compact :is(.pa-why, .pa-src, .pa-safe) { display: none; }
 .pa-compact .pa-title { font-size: 12px; }
 .pa-compact .pa-row { margin: 0; }
+
+/* Shadow hosts (Reddit's shreddit-post on a post page): label drawn by the host itself. */
+html.ss-on shreddit-post[data-ss-show]:is([data-ss="spoiler"], [data-ss="pending"])::before {
+  content: attr(data-ss-show);
+  display: block; margin-bottom: 6px; padding: 6px 10px; border-radius: 8px;
+  background: #1b1f29; color: #fff; font: 600 13px/1.4 system-ui, sans-serif; cursor: pointer;
+}
