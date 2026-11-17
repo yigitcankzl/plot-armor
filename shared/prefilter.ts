@@ -10,7 +10,10 @@ export function compileTerms(terms: string[]): RegExp | null {
   if (!clean.length) return null;
   const esc = clean.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   // ponytail: word-boundary regex; tokenizer-aware matching if non-Latin scripts matter
-  return new RegExp(`(^|[^\\p{L}\\p{N}])(${esc.join('|')})(?=$|[^\\p{L}\\p{N}])`, 'u');
+  // Long, distinctive terms may also start a longer word: r/SeveranceAppleTVPlus, #SeveranceFinale.
+  const long = esc.filter((t) => t.length >= 8);
+  const tail = long.length ? `|(${long.join('|')})` : '';
+  return new RegExp(`(^|[^\\p{L}\\p{N}])((${esc.join('|')})(?=$|[^\\p{L}\\p{N}])${tail})`, 'u');
 }
 
 export function mentions(re: RegExp | null, text: string): boolean {
@@ -29,5 +32,7 @@ if (typeof process !== 'undefined' && process.argv[1]?.endsWith('prefilter.ts'))
   ok('Best pasta recipe', false);
   ok('Sévérance fan theory', true); // accents folded
   ok('r/MarkScout memes', true); // multi-word term without spaces
+  ok('r/SeveranceAppleTVPlus', true); // long term at the start of a longer word
+  ok('Lumonade stand', false); // short terms still need a word boundary
   console.log('prefilter ok');
 }

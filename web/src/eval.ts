@@ -46,8 +46,9 @@ async function run(setName: string) {
   log(`== ${setName}: ${set.feed.length} labeled items`);
   const texts = set.feed.map((v) => `${v.title}\n${v.channel}`);
 
-  const kw = compileTerms(set.keywords);
-  score('Keyword blocker', set.feed, texts.map((t) => mentions(kw, t)));
+  // Baseline = what common keyword blockers do: case-insensitive "contains".
+  const kws = set.keywords.map((k) => k.toLowerCase());
+  score('Keyword blocker', set.feed, texts.map((t) => kws.some((k) => t.toLowerCase().includes(k))));
 
   const t0 = performance.now();
   const profile = await set.profile();

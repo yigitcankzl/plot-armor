@@ -48,10 +48,11 @@ const profileSchema = {
     show: { type: 'string' },
     boundary: { type: 'string' },
     terms: { type: 'array', items: { type: 'string' } },
+    names: { type: 'array', items: { type: 'string' } },
     seen_summary: { type: 'string' },
     spoilers: { type: 'array', items: { type: 'string' } },
   },
-  required: ['show', 'boundary', 'terms', 'seen_summary', 'spoilers'],
+  required: ['show', 'boundary', 'terms', 'names', 'seen_summary', 'spoilers'],
 };
 
 /** High-volume, private: runs on Gemini Nano when Chrome has it, otherwise falls back to the cloud. */
@@ -76,6 +77,22 @@ const profileModel = getGenerativeModel(ai, {
   },
 });
 
+/** The free tier answers 500/503 under load ("high demand", "deadline expired"); a short retry usually works. */
+async function generate(model: GenerativeModel, prompt: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await model.generateContent(prompt);
+    } catch (e) {
+      const msg = String((e as Error)?.message);
+      const transient = /\[50[03] |high demand|Deadline expired|\[429 /.test(msg);
+      if (!transient || attempt >= 3) throw e;
+      // 429 on the free tier (15 requests/min/model) says how long to wait.
+      const hinted = Number(msg.match(/retry in ([\d.]+)s/)?.[1]);
+      await new Promise((ok) => setTimeout(ok, hinted ? Math.min(hinted, 35) * 1000 : 1500 * 2 ** attempt));
+    }
+  }
+}
+
 export interface ProfileInput {
   title: string;
   boundary: string; // human readable, e.g. "Season 2, episode 4"
@@ -92,12 +109,13 @@ ${input.unseen.length ? `NOT WATCHED YET (spoilers):\n${input.unseen.join('\n')}
 Return JSON:
 - show: canonical title.
 - boundary: short description of the viewer's point.
-- terms: 15-40 words or names that show a post is about this story: the title and short forms, character names (full and first names, nicknames), actors, places, organisations, distinctive objects. Include names that only appear later in the story.
+- terms: 15-40 words that show a post is about this story: the title and short forms, actors, places, organisations, distinctive objects and phrases.
+- names: EVERY named character in the synopses, written the way fans write them in post titles: first names, surnames used alone, nicknames (e.g. "Mark", "Helly", "Ms. Casey"). Include characters who only appear later.
 - seen_summary: under 80 words, what the viewer already knows.
-- spoilers: 10-30 short, concrete facts the viewer must not learn yet (deaths, reveals, twists, who returns, relationships, outcomes, titles of later episodes). Only things after the boundary.`;
-  const res = await profileModel.generateContent(prompt);
-  const p = JSON.parse(res.response.text());
-  return { ...p, source };
+- spoilers: 20-40 short, concrete facts the viewer must not learn yet, covering EVERY unwatched episode: deaths, reveals, twists, who returns or leaves, relationships, outcomes, memorable scenes and set pieces (a celebration, a song, a fight, a visit by a character), and titles of later episodes. Only things after the boundary.`;
+  const res = await generate(profileModel, prompt);
+  const { names = [], ...p } = JSON.parse(res.response.text());
+  return { ...p, terms: [...new Set([...p.terms, ...names])], source };
 }
 
 export interface JudgeResult {
@@ -114,13 +132,16 @@ They already know: ${profile.seen_summary}
 They must NOT learn any of these:
 ${profile.spoilers.map((s) => `- ${s}`).join('\n')}
 
-For each feed item below, decide if reading it could reveal or strongly hint at anything after the viewer's point (a fact above, a death, twist, reveal, return, outcome, or a teaser like "that ending" / "THAT reveal" about later episodes).
-Not spoilers: content about episodes already watched, official trailers for watched seasons, cast news, reviews with no plot details, unrelated content.
+For each feed item below, decide if reading it could reveal or strongly hint at anything after the viewer's point:
+- a fact from the list above, or any death, twist, reveal, return, exit, relationship or outcome they don't already know;
+- a specific scene, moment or event that is not in what they already know (e.g. "X's goodbye", "the Y scene", "Z's visit") — assume it comes from a later episode;
+- a later episode number or title, "finale", "season ending", or a teaser like "that ending" / "THAT reveal".
+Not spoilers: content about what they already know or episodes already watched, official trailers, cast or renewal news, reviews with no plot details, and anything not about this story (people or things that only share a name).
 Feed items:
 ${list}
 
 Answer with one verdict per item: i (item number), spoiler (true/false), why (max 10 words, no spoiler details).`;
-  const res = await judgeModel.generateContent(prompt);
+  const res = await generate(judgeModel, prompt);
   const parsed = JSON.parse(res.response.text()) as { verdicts: { i: number; spoiler: boolean; why: string }[] };
   const byIndex = new Map(parsed.verdicts.map((v) => [v.i, v]));
   return {
