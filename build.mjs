@@ -1,10 +1,15 @@
 // Builds the Chrome extension (extension/dist) and the hosted engine/demo pages (web/public/js).
-// Usage: node build.mjs [--watch]
+// Usage: node build.mjs [--watch]   (ENGINE_ORIGIN=... for a production build)
 import * as esbuild from 'esbuild';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 const cfgPath = existsSync('config.json') ? 'config.json' : 'config.example.json';
 const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+// ENGINE_ORIGIN=https://<project>.web.app node build.mjs → production build (store package, hosted engine).
+if (process.env.ENGINE_ORIGIN) {
+  cfg.engineOrigin = process.env.ENGINE_ORIGIN;
+  cfg.appCheckDebugToken = ''; // never ship the debug token in a public build
+}
 if (cfgPath !== 'config.json') console.warn('! config.json missing — building with config.example.json (AI calls will fail)');
 
 const define = {
