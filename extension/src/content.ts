@@ -60,7 +60,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
   const ov = document.createElement('div');
   ov.className = 'pa-ov';
   const r = el.getBoundingClientRect();
-  const compact = r.height < 140 || r.width < 260; // Shorts tiles, compact rows
+  const compact = r.height < 140 || r.width < 210; // Shorts tiles, compact rows
   if (compact) ov.classList.add('pa-compact');
   const line = (cls: string, label: string) => {
     const d = document.createElement('div');
