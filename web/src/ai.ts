@@ -10,7 +10,7 @@ declare const __APPCHECK_DEBUG_TOKEN__: string;
 
 // ponytail: model names are constants; move to Remote Config when we need to switch without a redeploy
 const CLOUD_JUDGE_MODEL = 'gemini-3.5-flash-lite';
-const CLOUD_PROFILE_MODEL = 'gemini-3.8-flash';
+const CLOUD_PROFILE_MODEL = 'gemini-3.5-flash-lite';
 
 const app = initializeApp(__FIREBASE_CONFIG__);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
