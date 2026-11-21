@@ -33,7 +33,7 @@ setDefaultAutoSelectFamilyAttemptTimeout(5000);
 const realFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => realFetch(input, {
   ...init,
-  headers: { ...(init?.headers as Record<string, string>), 'User-Agent': `SpoilerShield-check/0.1 (${process.env.WIKI_CONTACT ?? 'hackathon project'})` },
+  headers: { ...(init?.headers as Record<string, string>), 'User-Agent': `PlotArmor-check/0.1 (${process.env.WIKI_CONTACT ?? 'hackathon project'})` },
 })) as typeof fetch;
 
 // [as a user types it, min seasons, max seasons] on Wikipedia as of Nov 2026; ended shows have min = max.

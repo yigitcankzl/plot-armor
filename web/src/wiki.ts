@@ -8,7 +8,7 @@ const API = 'https://en.wikipedia.org/w/api.php';
 async function api(params: Record<string, string>) {
   const url = `${API}?${new URLSearchParams({ ...params, format: 'json', formatversion: '2', origin: '*' })}`;
   for (let attempt = 0; ; attempt++) {
-    const r = await fetch(url, { headers: { 'Api-User-Agent': 'SpoilerShield/0.1 (hackathon project)' } });
+    const r = await fetch(url, { headers: { 'Api-User-Agent': 'PlotArmor/0.1 (hackathon project)' } });
     // Wikimedia rate-limits per minute and says how long to back off.
     if (r.status === 429 && attempt < 5) {
       await new Promise((ok) => setTimeout(ok, 1000 * (Number(r.headers.get('retry-after')) || 10)));

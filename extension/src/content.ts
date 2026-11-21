@@ -183,7 +183,7 @@ async function judgeText() {
     vs.forEach((v, i) => {
       const b = batch[i];
       const j: Judged = { spoiler: v.spoiler, source, by: 'text' };
-      if (v.spoiler) console.debug('[Spoiler Shield] hidden:', v.why); // model's reason stays out of the UI: it could spoil
+      if (v.spoiler) console.debug('[Plot Armor] hidden:', v.why); // model's reason stays out of the UI: it could spoil
       // Safe for this shield but it also mentions another one ("Marrow Bay" the town vs "Marrow Bay FC"): ask that one too.
       if (!v.spoiler && b.rest.length) return queue.push({ ...b, a: b.rest[0], rest: b.rest.slice(1) });
       if (!v.spoiler && b.thumb) return thumbQueue.push(b); // text is fine; the picture gets its own look before reveal
@@ -197,7 +197,7 @@ async function judgeText() {
     stats({ hidden, judgedOnDevice: onDevice ? batch.length : 0, judgedInCloud: onDevice ? 0 : batch.length, cloudCalls: onDevice ? 0 : 1, cloudFeedChars: chars });
     panel.batch(batch.length, hidden, source, performance.now() - t0, chars);
   } catch (e) {
-    console.warn('[Spoiler Shield] judge failed, keeping items hidden', e);
+    console.warn('[Plot Armor] judge failed, keeping items hidden', e);
     const source = String(e).includes('NEEDS_CLOUD_CONSENT') ? 'consent' : 'error';
     for (const b of batch) mark(b.el, 'spoiler', a, { spoiler: true, source });
     panel.failed(batch.length, source);
@@ -213,13 +213,13 @@ async function judgeThumb() {
     const r = await engine('judgeImage', { profile: b.a.shield.profile, text: b.item.text, imageUrl: b.thumb, allowCloud: cloudOk });
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
     j = { spoiler: r.result.spoiler, source: r.result.source, by: 'image' };
-    if (j.spoiler) console.debug('[Spoiler Shield] thumbnail hidden:', r.result.why);
+    if (j.spoiler) console.debug('[Plot Armor] thumbnail hidden:', r.result.why);
     const sent = r.result.sentBytes ?? 0;
     stats({ hidden: Number(j.spoiler), cloudCalls: j.source === 'on_device' ? 0 : 1, cloudFeedChars: sent });
     panel.thumb(j.spoiler, j.source, performance.now() - t0, sent);
   } catch (e) {
     // The text was already judged safe; an unreadable thumbnail shouldn't hide it.
-    console.warn('[Spoiler Shield] thumbnail check failed, using the text verdict', e);
+    console.warn('[Plot Armor] thumbnail check failed, using the text verdict', e);
     j = { spoiler: false, source: 'error', by: 'text' };
   }
   verdicts.set(b.item.key, j);

@@ -86,7 +86,7 @@ async function run(setName: string) {
     for (const v of r.verdicts) predicted[+v.key] = v.spoiler;
   }
   log(`judge: ${related.length} items in ${Math.round(performance.now() - t1)} ms via ${[...sources].join(', ') || '—'}`);
-  score('Spoiler Shield', set.feed, predicted);
+  score('Plot Armor', set.feed, predicted);
   set.feed.forEach((v, i) => predicted[i] !== v.spoiler && log(`  ${predicted[i] ? 'over-hid' : 'MISSED  '}: ${v.title}`));
   (window as any).lastProfile = profile; // for inspection in DevTools
 }

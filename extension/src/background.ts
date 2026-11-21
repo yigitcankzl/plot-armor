@@ -8,7 +8,7 @@ async function ensureOffscreen() {
     .createDocument({
       url: 'offscreen.html',
       reasons: [chrome.offscreen.Reason.IFRAME_SCRIPTING],
-      justification: 'Hosts the Spoiler Shield engine page that runs Firebase AI Logic (Gemini Nano on-device, Gemini in the cloud).',
+      justification: 'Hosts the Plot Armor engine page that runs Firebase AI Logic (Gemini Nano on-device, Gemini in the cloud).',
     })
     .finally(() => (creating = null));
   return creating;

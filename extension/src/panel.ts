@@ -58,9 +58,9 @@ export const panel = {
   show(on: boolean, titles: string[]) {
     if (!on) return (host?.remove(), (host = null));
     if (!host) {
-      host = document.createElement('spoiler-shield-panel');
+      host = document.createElement('plot-armor-panel');
       root = host.attachShadow({ mode: 'closed' });
-      root.innerHTML = `<style>${CSS}</style><div class="box"><header><b>Spoiler Shield · live</b><span class="chip">Starting…</span>
+      root.innerHTML = `<style>${CSS}</style><div class="box"><header><b>Plot Armor · live</b><span class="chip">Starting…</span>
         <button title="Hide panel (turn it back on in the extension menu)">×</button></header>
         <div class="body"><div class="shows"></div>
         <div class="nums"><div><b id="c">0</b><span>cleared locally</span></div><div><b id="a">0</b><span>AI checks</span></div>

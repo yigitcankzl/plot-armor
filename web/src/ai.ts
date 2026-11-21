@@ -1,7 +1,7 @@
 // All model calls go through Firebase AI Logic (firebase/ai). Nothing calls a model API directly.
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type Part } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type HybridParams, type Part } from 'firebase/ai';
 import type { FeedItem, SpoilerProfile } from '../../shared/types';
 
 declare const __FIREBASE_CONFIG__: Record<string, string>;
@@ -11,6 +11,8 @@ declare const __APPCHECK_DEBUG_TOKEN__: string;
 // ponytail: model names are constants; move to Remote Config when we need to switch without a redeploy
 const CLOUD_JUDGE_MODEL = 'gemini-3.5-flash-lite';
 const CLOUD_PROFILE_MODEL = 'gemini-3.5-flash-lite';
+// Free-tier limits are per model, so a 429 on the main model switches to a second one instead of waiting.
+const CLOUD_FALLBACK_MODEL = 'gemini-3.8-flash';
 
 const app = initializeApp(__FIREBASE_CONFIG__);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -24,6 +26,11 @@ initializeAppCheck(app, {
   isTokenAutoRefreshEnabled: true,
 });
 const ai = getAI(app, { backend: new GoogleAIBackend() });
+type Twin = [GenerativeModel, GenerativeModel];
+const twin = (params: HybridParams): Twin => [
+  getGenerativeModel(ai, params),
+  getGenerativeModel(ai, { ...params, inCloudParams: { ...params.inCloudParams!, model: CLOUD_FALLBACK_MODEL } }),
+];
 
 const english = [{ type: 'text' as const, languages: ['en'] }];
 
@@ -56,7 +63,7 @@ const profileSchema = {
 };
 
 /** High-volume, private: runs on Gemini Nano when Chrome has it, otherwise falls back to the cloud. */
-export const judgeModel: GenerativeModel = getGenerativeModel(ai, {
+export const judgeModel = twin({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
@@ -75,7 +82,7 @@ const imageSchema = {
 };
 
 /** Thumbnails: same hybrid split, with image input (Gemini Nano reads JPEG/PNG on-device). */
-const imageJudgeModel: GenerativeModel = getGenerativeModel(ai, {
+const imageJudgeModel = twin({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: [...english, { type: 'image' }], expectedOutputs: english },
@@ -88,13 +95,13 @@ const imageJudgeModel: GenerativeModel = getGenerativeModel(ai, {
 });
 
 /** Generative, long input: the spoiler-free recap is written in the cloud. */
-const recapModel = getGenerativeModel(ai, {
+const recapModel = twin({
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: { model: CLOUD_PROFILE_MODEL, generationConfig: { temperature: 0.4 } },
 });
 
 /** Rare, needs world knowledge + long context: always the cloud. Called once per show/progress. */
-const profileModel = getGenerativeModel(ai, {
+const profileModel = twin({
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
     model: CLOUD_PROFILE_MODEL,
@@ -102,16 +109,18 @@ const profileModel = getGenerativeModel(ai, {
   },
 });
 
-/** The free tier answers 500/503 under load ("high demand", "deadline expired"); a short retry usually works. */
-async function generate(model: GenerativeModel, prompt: string | (string | Part)[]) {
+/** The free tier answers 500/503 under load ("high demand", "deadline expired") and 429 at 15 requests/min/model. */
+async function generate([main, fallback]: Twin, prompt: string | (string | Part)[]) {
+  let model = main;
   for (let attempt = 0; ; attempt++) {
     try {
       return await model.generateContent(prompt);
     } catch (e) {
       const msg = String((e as Error)?.message);
-      const transient = /\[50[03] |high demand|Deadline expired|\[429 /.test(msg);
-      if (!transient || attempt >= 3) throw e;
-      // 429 on the free tier (15 requests/min/model) says how long to wait.
+      const limited = /\[429 /.test(msg);
+      if (limited && model === main) { model = fallback; continue; } // other model, own quota: no wait
+      if (!(limited || /\[50[03] |high demand|Deadline expired/.test(msg)) || attempt >= 4) throw e;
+      // 429 says how long to wait.
       const hinted = Number(msg.match(/retry in ([\d.]+)s/)?.[1]);
       await new Promise((ok) => setTimeout(ok, hinted ? Math.min(hinted, 35) * 1000 : 1500 * 2 ** attempt));
     }
@@ -232,5 +241,5 @@ export async function onDeviceStatus(withImage = false): Promise<string> {
 
 /** Must be called from a user gesture: starts the ~4 GB Gemini Nano download if needed. */
 export function enableOnDevice(onProgress: (p: number) => void) {
-  return judgeModel.initializeDeviceModel(onProgress);
+  return judgeModel[0].initializeDeviceModel(onProgress);
 }

@@ -1,5 +1,5 @@
 {
-  "name": "spoiler-shield",
+  "name": "plot-armor",
   "version": "1.0.0",
   "description": "Chrome extension that hides spoilers by meaning, with Firebase AI Logic hybrid inference (Gemini Nano on-device + Gemini in the cloud).",
   "scripts": {

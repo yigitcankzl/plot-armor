@@ -1,4 +1,4 @@
-# Spoiler Shield
+# Plot Armor
 
 **Hides TV and sports spoilers by meaning, not keywords — on YouTube (Reddit and X: experimental).** You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then every related post and thumbnail you scroll past is judged by Gemini Nano on your own computer when Chrome has it, or by Gemini in the cloud with your consent when it doesn't. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
 
@@ -46,7 +46,7 @@ The extension's offscreen document embeds our hosted engine page in an iframe (`
 
 | Real YouTube titles (57 spoilers, 41 safe) | Spoilers caught | Safe items wrongly hidden |
 |---|---|---|
-| Spoiler Shield, 3 runs | **50–55 / 57 (88–96%)** | **0–1 / 41 (0–2%)** |
+| Plot Armor, 3 runs | **50–55 / 57 (88–96%)** | **0–1 / 41 (0–2%)** |
 | Keyword blocker | 57 / 57 | 41 / 41 — every title says "Severance", so it hides the whole feed |
 
 Typical misses are scene titles that never say which episode they are from ("Irving & Burt Finally Share Dinner"). Titles with explicit markers ("S2E5", "2x07") are decided by a rule, no model.
@@ -55,9 +55,9 @@ Hand-written sets (titles we wrote to cover tricky cases):
 
 | Test set | Spoilers caught | Safe items wrongly hidden |
 |---|---|---|
-| Severance, watched to S2E4 (48 items, profile from Wikipedia) — Spoiler Shield | **20 / 20** | **1 / 28** |
+| Severance, watched to S2E4 (48 items, profile from Wikipedia) — Plot Armor | **20 / 20** | **1 / 28** |
 | Severance — keyword blocker | 19 / 20 | 19 / 28 |
-| Hollow Tide, fictional, watched to S1E4 (24 items) — Spoiler Shield | **8 / 9** | **0 / 15** |
+| Hollow Tide, fictional, watched to S1E4 (24 items) — Plot Armor | **8 / 9** | **0 / 15** |
 | Hollow Tide — keyword blocker | 6 / 9 | 8 / 15 |
 
 Hand-written sets: three runs on Nov 18 and one on Nov 21 (with the episode-marker rule) gave the same Severance score; on Nov 21 Hollow Tide hid one more safe item (8/9 caught, 1/15 hidden). Honest limits: both hand-written sets were written and labelled by us (Hollow Tide is fictional on purpose; the Severance titles were written from Wikipedia's episode summaries), the one Hollow Tide miss is a post that never names the show, and these numbers come from the cloud fallback (`gemini-3.5-flash-lite`) — the on-device run is still to be measured.

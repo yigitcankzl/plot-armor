@@ -9,7 +9,7 @@
        Wikipedia API .......... web/src/wiki.ts
        chrome.storage ......... extension/src/popup.ts, content.ts -->
   <rect width="1280" height="720" fill="#0f1115"/>
-  <text x="40" y="52" fill="#e8eaf0" font-size="28" font-weight="700">Spoiler Shield — hybrid architecture</text>
+  <text x="40" y="52" fill="#e8eaf0" font-size="28" font-weight="700">Plot Armor — hybrid architecture</text>
   <text x="40" y="82" fill="#8b91a1" font-size="16">Every feed item is judged on the device when Gemini Nano is available; the cloud learns a show once.</text>
 
   <!-- Browser / extension -->
