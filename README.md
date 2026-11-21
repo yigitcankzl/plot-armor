@@ -1,44 +1,68 @@
 # Spoiler Shield
 
-Hides spoilers by **meaning, not keywords** on YouTube, Reddit and X — built for #BuildHybridAI 2026 with **Firebase AI Logic hybrid inference**.
+**Hides TV and sports spoilers by meaning, not keywords — on YouTube, Reddit and X.** You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then Gemini Nano checks every post, title and thumbnail you scroll past on your own computer. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
 
-- You tell it where you are: *"Hollow Tide — watched up to S1E4"*.
-- The **cloud** (Gemini via Firebase AI Logic, `ONLY_IN_CLOUD`) builds a *spoiler profile* **once**: what happens after your point, plus the names that make a post "about the show". Episode synopses come from Wikipedia as plain data, so it works for shows newer than the model.
-- On every page, a **local prefilter** clears everything unrelated instantly, and **Gemini Nano on your device** (`PREFER_ON_DEVICE`) judges the rest in batches. Your feed never leaves your computer.
-- No Gemini Nano on this machine? The same call falls back to the cloud, and the popup says so.
+![Demo feed with spoilers hidden](assets/feed.png)
 
-> Thousands of private on-device checks, one cloud call.
+## Try it in 3 steps
+1. Install the extension: Chrome Web Store link _(pending review)_ — or download this repo, run `npm install && npm run build:prod`, then Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `extension/dist`.
+2. Click the extension icon → **Try it on the demo feed** (no account needed). It opens https://buildhybrid-spoiler.web.app/demo.html with a fictional show ("Hollow Tide", watched up to episode 4) and a fictional match.
+3. If the popup says **Cloud (no on-device AI)**, either click **Allow cloud checks**, or **Enable on-device AI** on a machine that can run Gemini Nano (desktop Chrome, 22 GB free disk, GPU with more than 4 GB VRAM or 16 GB RAM).
 
-## Where Firebase AI Logic is used
-| File | What |
-|---|---|
-| `web/src/ai.ts` | `getAI` + `GoogleAIBackend`, App Check, the hybrid judge model (`InferenceMode.PREFER_ON_DEVICE`, JSON `responseConstraint` on-device / `responseJsonSchema` in the cloud), the cloud profile model, `initializeDeviceModel()` |
-| `web/src/engine.ts` | Engine page the extension embeds; routes `judge` / `buildProfile` calls |
-| `extension/src/content.ts` | Blur-first feed scanning, local prefilter, batching, `inferenceSource` → counters |
+Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); trailers, earlier episodes and unrelated videos stay visible. Press **Where was I?** in the popup for a recap of what you have already watched.
+
+## What it does
+- **Meaning, not keywords.** Catches "THAT ending 😳" or "RIP to the best character" and leaves alone a review of an episode you have seen, a cast interview, or "Helly Hansen jacket review".
+- **Knows your episode.** The spoiler profile is built from Wikipedia episode summaries split at your progress, so it works for shows newer than the model. "I watched E5" moves the boundary.
+- **Thumbnails too.** Items whose text looks safe get their thumbnail checked: a gravestone or a scoreboard spoils as much as a title.
+- **Match mode.** Scores, goals and red cards stay hidden until you mark the match watched.
+- **Where was I?** A recap written only from the episodes you have already watched.
+- **Live panel.** Shows on the page what was cleared locally, what the model checked, where (on this device or in the cloud), how long it took and how many bytes of your feed were sent.
+
+## How it uses Firebase AI Logic (hybrid inference)
+| Task | How often | Where | Code |
+|---|---|---|---|
+| Name filter: is this item about a shielded show at all? | every item | this device, no model | `shared/prefilter.ts` |
+| Judge posts (batches of 12, JSON verdicts) | every related item | `InferenceMode.PREFER_ON_DEVICE` → Gemini Nano, cloud fallback | `web/src/ai.ts` `judge()` |
+| Judge thumbnails (image input) | related items that passed the text check | `PREFER_ON_DEVICE` with image input | `web/src/ai.ts` `judgeImage()` |
+| Spoiler profile (names + facts after your episode) | once per show / episode | `InferenceMode.ONLY_IN_CLOUD` | `web/src/ai.ts` `buildProfile()`, `buildMatchProfile()` |
+| "Where was I?" recap | on request | `ONLY_IN_CLOUD` | `web/src/ai.ts` `recap()` |
+
+- Structured output on both paths: `onDeviceParams.promptOptions.responseConstraint` (on-device) and `inCloudParams.generationConfig.responseJsonSchema` (cloud).
+- `response.inferenceSource` drives the "Checked on this device / in the cloud" label, the live panel and the counters.
+- `initializeDeviceModel()` starts the Gemini Nano download from a click on `setup.html`.
+- **Firebase App Check** (reCAPTCHA Enterprise) protects AI Logic; a debug token is used only on localhost and is never bundled in public builds.
+- **Consent:** if the browser has no on-device model, feed text and thumbnails go to the cloud only after the user clicks **Allow cloud checks** (checked in `web/src/engine.ts`, because the SDK sends every mode to the cloud when the browser has no `LanguageModel` API at all).
 
 ## Architecture
-```
-content script (YouTube / Reddit / X / demo feed)
-   │ items about a shielded show            ▲ verdicts
-   ▼                                         │
-service worker ──▶ offscreen document ──▶ iframe: hosted engine page (Firebase Hosting)
-                                            ├─ Firebase AI Logic: judge (Nano on-device → cloud fallback)
-                                            ├─ Firebase AI Logic: spoiler profile (cloud)
-                                            └─ App Check (reCAPTCHA Enterprise; debug token on localhost)
-```
-The engine is a normal web page because App Check's reCAPTCHA provider needs a web origin; the iframe gets `allow="language-model"` so Chrome's on-device model is reachable.
+![Architecture](assets/architecture.png)
 
-## Run it locally
+The extension's offscreen document embeds our hosted engine page in an iframe (`allow="language-model"`), because App Check's reCAPTCHA provider needs a normal web origin. All decision logic (what to scan, when to blur) stays in the extension package.
+
+## Results (eval page, cloud judge)
+`eval.html` runs labeled feeds through the real pipeline and through a keyword blocker set up the way a typical user would (case-insensitive "contains" on the title and main names).
+
+| Test set | Spoilers caught | Safe items wrongly hidden |
+|---|---|---|
+| Severance, watched to S2E4 (48 items, profile from Wikipedia) — Spoiler Shield | **20 / 20** | **1 / 28** |
+| Severance — keyword blocker | 19 / 20 | 19 / 28 |
+| Hollow Tide, fictional, watched to S1E4 (24 items) — Spoiler Shield | **8 / 9** | **0 / 15** |
+| Hollow Tide — keyword blocker | 6 / 9 | 8 / 15 |
+
+Same results in three runs (Nov 18, 2026). These numbers come from the cloud fallback (`gemini-3.5-flash-lite`); the on-device run is still to be measured.
+
+![Recap](assets/recap.png)
+
+## Run locally
 1. `npm install`
-2. Copy `config.example.json` → `config.json` and fill in your Firebase web config, a reCAPTCHA Enterprise site key and an App Check debug token (register it in Firebase console → Security → App Check → Apps → ⋮ → Manage debug tokens).
-3. `npm run build` then `npm run serve` (serves the engine + demo at http://localhost:5050).
-4. Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `extension/dist`.
-5. Click the extension → **Try the demo feed**.
+2. Copy `config.example.json` → `config.json`: Firebase web config, reCAPTCHA Enterprise site key, an App Check debug token (register it in Firebase console → App Check → Manage debug tokens).
+3. `npm run build && npm run serve` → engine and demo at http://localhost:5050
+4. Load `extension/dist` unpacked; open the popup → **Try it on the demo feed**.
 
-On-device inference needs desktop Chrome 139+ with Gemini Nano (22 GB free disk; GPU > 4 GB VRAM or 16 GB RAM + 4 cores). Open `setup.html` and click **Download Gemini Nano** once. Without it, everything still works through the cloud.
+Production: `npm run deploy` (Firebase Hosting) and `npm run build:prod` for the store package.
 
-## Eval
-`eval.html` runs 24 labeled feed items for a fictional show through the real pipeline and through a keyword blocker, and prints how many spoilers each caught and how many safe items each wrongly hid.
+## Privacy
+Your shows, progress and settings stay in `chrome.storage.local`. With Gemini Nano, nothing from your feed leaves your computer. Details: [privacy policy](https://buildhybrid-spoiler.web.app/privacy.html).
 
 ## License
 Apache-2.0

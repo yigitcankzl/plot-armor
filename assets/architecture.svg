@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <!-- Components cited from code:
+       content script ......... extension/src/content.ts, extension/src/panel.ts
+       service worker ......... extension/src/background.ts
+       offscreen document ..... extension/src/offscreen.ts
+       engine page (Hosting) .. web/src/engine.ts, web/src/thumb.ts, firebase.json
+       Firebase AI Logic ...... web/src/ai.ts (judge/imageJudge: PREFER_ON_DEVICE; profile/recap: ONLY_IN_CLOUD)
+       App Check .............. web/src/ai.ts (ReCaptchaEnterpriseProvider)
+       Wikipedia API .......... web/src/wiki.ts
+       chrome.storage ......... extension/src/popup.ts, content.ts -->
+  <rect width="1280" height="720" fill="#0f1115"/>
+  <text x="40" y="52" fill="#e8eaf0" font-size="28" font-weight="700">Spoiler Shield — hybrid architecture</text>
+  <text x="40" y="82" fill="#8b91a1" font-size="16">Every feed item is judged on the device when Gemini Nano is available; the cloud learns a show once.</text>
+
+  <!-- Browser / extension -->
+  <rect x="40" y="110" width="560" height="560" rx="18" fill="#151922" stroke="#2a2f3a"/>
+  <text x="62" y="142" fill="#8b91a1" font-size="15" font-weight="600">CHROME (desktop) — extension, Manifest V3</text>
+
+  <rect x="62" y="160" width="516" height="118" rx="12" fill="#1b2130" stroke="#39445c"/>
+  <text x="80" y="188" fill="#e8eaf0" font-size="18" font-weight="700">Content script · YouTube / Reddit / X / demo feed</text>
+  <text x="80" y="214" fill="#b8bdc9" font-size="14">1. blur every new item  2. local name filter clears unrelated items</text>
+  <text x="80" y="236" fill="#b8bdc9" font-size="14">3. related items → judge in batches  4. their thumbnails → judge</text>
+  <text x="80" y="258" fill="#b8bdc9" font-size="14">5. notice card on spoilers · live panel: where each check ran, bytes sent</text>
+
+  <rect x="62" y="300" width="246" height="96" rx="12" fill="#1b2130" stroke="#39445c"/>
+  <text x="80" y="330" fill="#e8eaf0" font-size="17" font-weight="700">Popup</text>
+  <text x="80" y="354" fill="#b8bdc9" font-size="13">shows &amp; matches, progress,</text>
+  <text x="80" y="374" fill="#b8bdc9" font-size="13">"Where was I?", cloud consent</text>
+
+  <rect x="332" y="300" width="246" height="96" rx="12" fill="#1b2130" stroke="#39445c"/>
+  <text x="350" y="330" fill="#e8eaf0" font-size="17" font-weight="700">Service worker</text>
+  <text x="350" y="354" fill="#b8bdc9" font-size="13">routes engine calls,</text>
+  <text x="350" y="374" fill="#b8bdc9" font-size="13">counters (chrome.storage)</text>
+
+  <rect x="62" y="418" width="516" height="230" rx="12" fill="#17202e" stroke="#4b5b80"/>
+  <text x="80" y="446" fill="#e8eaf0" font-size="17" font-weight="700">Offscreen document → iframe: engine page</text>
+  <text x="80" y="468" fill="#8b91a1" font-size="13">served from Firebase Hosting · allow="language-model"</text>
+  <rect x="80" y="484" width="480" height="70" rx="10" fill="#10261c" stroke="#39d98a"/>
+  <text x="96" y="510" fill="#39d98a" font-size="16" font-weight="700">Firebase AI Logic · InferenceMode.PREFER_ON_DEVICE</text>
+  <text x="96" y="534" fill="#c9f2dc" font-size="14">judge(posts) · judgeImage(thumbnail) → Gemini Nano on this device</text>
+  <rect x="80" y="566" width="230" height="64" rx="10" fill="#1d222c" stroke="#39445c"/>
+  <text x="94" y="592" fill="#e8eaf0" font-size="14" font-weight="700">Firebase App Check</text>
+  <text x="94" y="614" fill="#b8bdc9" font-size="13">reCAPTCHA Enterprise</text>
+  <rect x="330" y="566" width="230" height="64" rx="10" fill="#1d222c" stroke="#39445c"/>
+  <text x="344" y="592" fill="#e8eaf0" font-size="14" font-weight="700">Consent gate</text>
+  <text x="344" y="614" fill="#b8bdc9" font-size="13">no Nano + no consent = no cloud</text>
+
+  <!-- Cloud -->
+  <rect x="700" y="110" width="540" height="560" rx="18" fill="#1a1712" stroke="#4a3d22"/>
+  <text x="722" y="142" fill="#c9b48a" font-size="15" font-weight="600">CLOUD</text>
+
+  <rect x="722" y="160" width="496" height="150" rx="12" fill="#261f12" stroke="#ffc46b"/>
+  <text x="740" y="190" fill="#ffc46b" font-size="17" font-weight="700">Gemini via Firebase AI Logic (Gemini Developer API)</text>
+  <text x="740" y="216" fill="#f0e2c4" font-size="14">ONLY_IN_CLOUD · once per show: spoiler profile</text>
+  <text x="740" y="238" fill="#f0e2c4" font-size="14">(names to watch for + facts after your episode)</text>
+  <text x="740" y="262" fill="#f0e2c4" font-size="14">ONLY_IN_CLOUD · "Where was I?" recap (watched episodes only)</text>
+  <text x="740" y="286" fill="#f0e2c4" font-size="14">PREFER_ON_DEVICE fallback · judge when a device has no Nano</text>
+
+  <rect x="722" y="332" width="496" height="88" rx="12" fill="#1d222c" stroke="#39445c"/>
+  <text x="740" y="362" fill="#e8eaf0" font-size="17" font-weight="700">Wikipedia API (plain data, no AI)</text>
+  <text x="740" y="388" fill="#b8bdc9" font-size="14">episode summaries → profile input; works for shows newer than the model</text>
+
+  <rect x="722" y="442" width="496" height="88" rx="12" fill="#1d222c" stroke="#39445c"/>
+  <text x="740" y="472" fill="#e8eaf0" font-size="17" font-weight="700">Firebase Hosting</text>
+  <text x="740" y="498" fill="#b8bdc9" font-size="14">engine page, demo feed, eval page, privacy policy</text>
+
+  <!-- arrows -->
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b91a1"/></marker></defs>
+  <line x1="455" y1="278" x2="455" y2="298" stroke="#8b91a1" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="455" y1="396" x2="455" y2="416" stroke="#8b91a1" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="578" y1="520" x2="718" y2="250" stroke="#ffc46b" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#a)"/>
+  <text x="604" y="420" fill="#ffc46b" font-size="13" transform="rotate(-62 604 420)">once per show · fallback</text>
+  <line x1="578" y1="460" x2="718" y2="376" stroke="#8b91a1" stroke-width="2" marker-end="url(#a)"/>
+
+  <text x="722" y="580" fill="#8b91a1" font-size="14">Feed content never leaves the device when Nano runs.</text>
+  <text x="722" y="604" fill="#8b91a1" font-size="14">Without Nano, it goes to the cloud only after "Allow cloud checks".</text>
+</svg>
