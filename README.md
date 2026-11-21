@@ -1,6 +1,6 @@
 # Spoiler Shield
 
-**Hides TV and sports spoilers by meaning, not keywords — on YouTube, Reddit and X.** You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then Gemini Nano checks every post, title and thumbnail you scroll past on your own computer. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
+**Hides TV and sports spoilers by meaning, not keywords — on YouTube (Reddit and X: experimental).** You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then every related post and thumbnail you scroll past is judged by Gemini Nano on your own computer when Chrome has it, or by Gemini in the cloud with your consent when it doesn't. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
 
 ![Demo feed with spoilers hidden](assets/feed.png)
 
@@ -12,9 +12,9 @@
 Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); trailers, earlier episodes and unrelated videos stay visible. Press **Where was I?** in the popup for a recap of what you have already watched.
 
 ## What it does
-- **Meaning, not keywords.** Catches "THAT ending 😳" or "RIP to the best character" and leaves alone a review of an episode you have seen, a cast interview, or "Helly Hansen jacket review".
-- **Knows your episode.** The spoiler profile is built from Wikipedia episode summaries split at your progress, so it works for shows newer than the model. "I watched E5" moves the boundary.
-- **Thumbnails too.** Items whose text looks safe get their thumbnail checked: a gravestone or a scoreboard spoils as much as a title.
+- **Meaning, not keywords.** Catches "THAT ending 😳" or "RIP to the best character" and leaves alone a review of an episode you have seen, a cast interview, or a jacket review that happens to share a character's name.
+- **Knows your episode.** The spoiler profile is built from Wikipedia episode summaries split at your progress, so it can cover shows newer than the model when Wikipedia has episode summaries (the popup shows where a profile came from). "I watched E5" moves the boundary.
+- **Thumbnails too (YouTube and the demo feed).** Items whose text looks safe get their thumbnail checked: a gravestone or a scoreboard spoils as much as a title.
 - **Match mode.** Scores, goals and red cards stay hidden until you mark the match watched.
 - **Where was I?** A recap written only from the episodes you have already watched.
 - **Live panel.** Shows on the page what was cleared locally, what the model checked, where (on this device or in the cloud), how long it took and how many bytes of your feed were sent.
@@ -37,7 +37,7 @@ Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); tr
 ## Architecture
 ![Architecture](assets/architecture.png)
 
-The extension's offscreen document embeds our hosted engine page in an iframe (`allow="language-model"`), because App Check's reCAPTCHA provider needs a normal web origin. All decision logic (what to scan, when to blur) stays in the extension package.
+The extension's offscreen document embeds our hosted engine page in an iframe (`allow="language-model"`), because App Check's reCAPTCHA provider needs a normal web origin — the same offscreen + iframe pattern Firebase documents for [Auth in Chrome extensions](https://firebase.google.com/docs/auth/web/chrome-extension). All decision logic (what to scan, when to blur) stays in the extension package. Text checks fail closed (an unchecked item stays hidden); a thumbnail that can't be read falls back to the text verdict.
 
 ## Results (eval page, cloud judge)
 `eval.html` runs labeled feeds through the real pipeline and through a keyword blocker set up the way a typical user would (case-insensitive "contains" on the title and main names).
@@ -49,7 +49,7 @@ The extension's offscreen document embeds our hosted engine page in an iframe (`
 | Hollow Tide, fictional, watched to S1E4 (24 items) — Spoiler Shield | **8 / 9** | **0 / 15** |
 | Hollow Tide — keyword blocker | 6 / 9 | 8 / 15 |
 
-Same results in three runs (Nov 18, 2026). These numbers come from the cloud fallback (`gemini-3.5-flash-lite`); the on-device run is still to be measured.
+Same results in three runs (Nov 18, 2026). Honest limits: both sets were written and labelled by us (Hollow Tide is fictional on purpose; the Severance titles were written from Wikipedia's episode summaries), the one Hollow Tide miss is a post that never names the show, and these numbers come from the cloud fallback (`gemini-3.5-flash-lite`) — the on-device run is still to be measured.
 
 ![Recap](assets/recap.png)
 
@@ -62,7 +62,7 @@ Same results in three runs (Nov 18, 2026). These numbers come from the cloud fal
 Production: `npm run deploy` (Firebase Hosting) and `npm run build:prod` for the store package.
 
 ## Privacy
-Your shows, progress and settings stay in `chrome.storage.local`. With Gemini Nano, nothing from your feed leaves your computer. Details: [privacy policy](https://buildhybrid-spoiler.web.app/privacy.html).
+Your shows, progress and settings stay in `chrome.storage.local`. With Gemini Nano, feed content is judged on your computer; without it, titles and thumbnails of related posts go to Gemini only after you allow cloud checks (the live panel and popup show how many bytes were sent). Details: [privacy policy](https://buildhybrid-spoiler.web.app/privacy.html).
 
 ## License
 Apache-2.0

@@ -9,5 +9,6 @@
   },
   "recaptchaEnterpriseSiteKey": "",
   "appCheckDebugToken": "",
-  "engineOrigin": "http://localhost:5050"
+  "engineOrigin": "http://localhost:5050",
+  "allowedExtensionIds": []
 }

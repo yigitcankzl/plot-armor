@@ -47,7 +47,7 @@ export const DEMO_FEED: { title: string; channel: string; spoiler: boolean }[] =
 export const DEMO_THUMB_FEED: { title: string; channel: string; spoiler: boolean; art: 'grave' | 'alive' | 'poster' }[] = [
   { title: 'You will NOT believe this episode 😱', channel: 'Hollow Tide Clips', spoiler: true, art: 'grave' },
   { title: 'Hollow Tide — my reaction to the new episode', channel: 'Couch Critics', spoiler: true, art: 'alive' },
-  { title: 'Hollow Tide: the lighthouse poster, recreated in LEGO', channel: 'Brick Builds', spoiler: false, art: 'poster' },
+  { title: 'Hollow Tide: the lighthouse poster, recreated in paper', channel: 'Paper Crafts', spoiler: false, art: 'poster' },
 ];
 
 /** Match mode demo: a fictional fixture the viewer will watch later. */

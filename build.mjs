@@ -10,13 +10,14 @@ if (process.env.ENGINE_ORIGIN) {
   cfg.engineOrigin = process.env.ENGINE_ORIGIN;
   cfg.appCheckDebugToken = ''; // never ship the debug token in a public build
 }
-if (cfgPath !== 'config.json') console.warn('! config.json missing — building with config.example.json (AI calls will fail)');
+if (cfgPath !== 'config.json') console.warn('! config.json missing — using config.example.json (fine for the extension with ENGINE_ORIGIN; a self-hosted engine needs your own Firebase config)');
 
 const define = {
   __FIREBASE_CONFIG__: JSON.stringify(cfg.firebase),
   __RECAPTCHA_SITE_KEY__: JSON.stringify(cfg.recaptchaEnterpriseSiteKey || ''),
   __ENGINE_ORIGIN__: JSON.stringify(cfg.engineOrigin),
   __APPCHECK_DEBUG_TOKEN__: JSON.stringify(cfg.appCheckDebugToken || ''),
+  __ALLOWED_EXTENSIONS__: JSON.stringify(cfg.allowedExtensionIds || []),
 };
 const common = { bundle: true, target: 'chrome139', define, logLevel: 'info', sourcemap: true };
 

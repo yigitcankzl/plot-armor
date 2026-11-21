@@ -6,9 +6,17 @@ import { thumbnailJpeg } from './thumb';
 
 // Feed text may only go to the cloud with the user's consent. Checked here, not via ONLY_ON_DEVICE:
 // the SDK sends every mode to the cloud when the browser has no LanguageModel API at all.
-async function assertConsent(allowCloud: boolean) {
-  if (!allowCloud && (await onDeviceStatus()) !== 'available') throw new Error('NEEDS_CLOUD_CONSENT');
+// Thumbnails need on-device *image* input; text-only Nano would silently send the picture to the cloud.
+async function assertConsent(allowCloud: boolean, withImage = false) {
+  if (!allowCloud && (await onDeviceStatus(withImage)) !== 'available') throw new Error('NEEDS_CLOUD_CONSENT');
 }
+
+declare const __ALLOWED_EXTENSIONS__: string[];
+// Only our extension (store id, plus dev ids listed in config) and our own pages may drive the engine and its quota.
+// With no ids configured (local development) any extension origin is accepted.
+const allowedParent = (origin: string) =>
+  origin === location.origin ||
+  (origin.startsWith('chrome-extension://') && (!__ALLOWED_EXTENSIONS__.length || __ALLOWED_EXTENSIONS__.includes(origin.slice(19))));
 
 const methods: Record<string, (p: any) => Promise<unknown>> = {
   status: async () => ({ onDevice: await onDeviceStatus() }),
@@ -19,14 +27,13 @@ const methods: Record<string, (p: any) => Promise<unknown>> = {
     return judge(p.profile, p.items);
   },
   judgeImage: async (p) => {
-    await assertConsent(p.allowCloud);
+    await assertConsent(p.allowCloud, true);
     return judgeImage(p.profile, p.text, await thumbnailJpeg(p.imageUrl));
   },
 };
 
-// Only our extension (any chrome-extension:// parent; Hosting also sets frame-ancestors) or same-origin pages may drive the engine.
 window.addEventListener('message', async (ev) => {
-  if (!(ev.origin.startsWith('chrome-extension://') || ev.origin === location.origin)) return;
+  if (!allowedParent(ev.origin)) return;
   const { id, method, params } = ev.data ?? {};
   if (!id || !methods[method]) return;
   try {

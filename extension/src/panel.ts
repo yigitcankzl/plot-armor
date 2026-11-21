@@ -2,7 +2,7 @@
 // on-device model checked, what (if anything) went to the cloud. Never shows text of hidden items.
 const CSS = `
 :host { all: initial; }
-.box { position: fixed; left: 16px; bottom: 16px; z-index: 2147483646; width: 330px; font: 12px/1.45 system-ui, sans-serif;
+.box { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; width: 330px; font: 12px/1.45 system-ui, sans-serif;
   color: #e8eaf0; background: rgba(15, 17, 21, 0.94); border: 1px solid #2a2f3a; border-radius: 12px;
   box-shadow: 0 8px 28px rgba(0,0,0,.35); overflow: hidden; }
 header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; }
@@ -89,12 +89,13 @@ export const panel = {
     log(`${count} ${count === 1 ? 'post' : 'posts'} · <span class="${cls}">${label}</span> · ${(ms / 1000).toFixed(1)} s · ${fmtBytes(chars)} sent${hidden ? ` · ${hidden} hidden` : ''}`);
     render();
   },
-  thumb(spoiler: boolean, source: Source, ms: number) {
+  thumb(spoiler: boolean, source: Source, ms: number, bytes = 0) {
     n.ai += 1;
+    n.sent += bytes;
     n.hidden += Number(spoiler);
     lastSource = source;
     const [cls, label] = where(source);
-    log(`thumbnail · <span class="${cls}">${label}</span> · ${(ms / 1000).toFixed(1)} s · ${spoiler ? 'hidden' : 'safe'}`);
+    log(`thumbnail · <span class="${cls}">${label}</span> · ${(ms / 1000).toFixed(1)} s · ${fmtBytes(bytes)} sent · ${spoiler ? 'hidden' : 'safe'}`);
     render();
   },
   failed(count: number, source: Source) {

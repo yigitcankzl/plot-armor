@@ -147,7 +147,7 @@ Return JSON:
 export async function buildMatchProfile(title: string, note?: string): Promise<SpoilerProfile> {
   const prompt = `You protect a sports fan from spoilers for the match "${title}" which they will watch later.${note ? ` Note: ${note}.` : ''}
 Return JSON:
-- show: the match as fans write it (e.g. "Arsenal vs Tottenham").
+- show: the match as fans write it (e.g. "Home FC vs City United").
 - boundary: "before watching the match".
 - terms: 15-40 words that show a post is about this match: both teams and their short names, nicknames and hashtags, the competition, the stadium, derby names.
 - names: players, coaches and referees likely involved, the way fans write them (surnames, nicknames).
@@ -176,7 +176,10 @@ This is the thumbnail of a feed item titled "${text.replace(/\s+/g, ' ').slice(0
 Does the image itself reveal or strongly hint at any of the facts above or another event after the viewer's point (text written in the image, a character who dies or returns, a death, a grave, a result or scoreboard)? Answer spoiler (true/false) and why (max 10 words, no spoiler details).`;
   const res = await generate(imageJudgeModel, [prompt, { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }]);
   const v = JSON.parse(res.response.text()) as { spoiler: boolean; why: string };
-  return { spoiler: !!v.spoiler, why: v.why, source: (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud' };
+  const source = (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud';
+  // What left the device, for the "feed sent" counter: the JPEG and the title (base64 is 4/3 of the bytes).
+  const sentBytes = source === 'in_cloud' ? Math.round((jpegBase64.length * 3) / 4) + new TextEncoder().encode(text).length : 0;
+  return { spoiler: !!v.spoiler, why: v.why, source, sentBytes };
 }
 
 export interface JudgeResult {
@@ -215,12 +218,13 @@ Answer with one verdict per item: i (item number), spoiler (true/false), why (ma
   };
 }
 
-/** Status only (no inference): does this browser have the on-device model? */
-export async function onDeviceStatus(): Promise<string> {
+/** Status only (no inference): does this browser have the on-device model (optionally with image input)? */
+export async function onDeviceStatus(withImage = false): Promise<string> {
   const LM = (self as any).LanguageModel;
   if (!LM) return 'no-api';
   try {
-    return await LM.availability({ expectedInputs: english, expectedOutputs: english });
+    const expectedInputs = withImage ? [...english, { type: 'image' }] : english;
+    return await LM.availability({ expectedInputs, expectedOutputs: english });
   } catch {
     return 'unavailable';
   }

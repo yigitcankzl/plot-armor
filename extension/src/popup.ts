@@ -15,8 +15,10 @@ const fmt = (n: number) => n.toLocaleString('en');
 
 function renderStats(s: Stats) {
   $('s-hidden').textContent = fmt(Math.max(0, s.hidden));
-  $('s-local').textContent = fmt(s.clearedLocally + s.judgedOnDevice);
-  $('s-sent').textContent = fmt(s.cloudFeedChars);
+  $('s-local').textContent = fmt(s.clearedLocally);
+  $('s-dev').textContent = fmt(s.judgedOnDevice);
+  $('s-cloudai').textContent = fmt(s.judgedInCloud);
+  $('s-sent').textContent = s.cloudFeedChars < 1024 ? `${s.cloudFeedChars} B` : `${(s.cloudFeedChars / 1024).toFixed(1)} KB`;
   $('s-cloud').textContent = fmt(s.cloudCalls);
 }
 
@@ -40,7 +42,7 @@ async function render() {
     li.querySelector('.t')!.textContent = s.title;
     li.querySelector('.b')!.textContent = match
       ? 'Scores and results hidden until you watch it'
-      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for`;
+      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for · ${{ wikipedia: 'from Wikipedia episode summaries', provided: 'from provided summaries', 'model-knowledge': "no episode summaries found, from Gemini's knowledge" }[s.profile?.source ?? 'model-knowledge']}`;
     li.querySelector('.next')!.textContent = match ? 'I watched it' : `I watched E${next}`;
     li.querySelector<HTMLButtonElement>('.recap-btn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
@@ -98,7 +100,7 @@ function setKind(k: 'show' | 'match') {
   $('kind-show').classList.toggle('on', k === 'show');
   $('kind-match').classList.toggle('on', k === 'match');
   $('ep-row').hidden = k === 'match';
-  $<HTMLInputElement>('title').placeholder = k === 'match' ? 'Match, e.g. Arsenal vs Tottenham' : 'Show name, e.g. Severance';
+  $<HTMLInputElement>('title').placeholder = k === 'match' ? 'Match, e.g. Home FC vs City United' : 'Show name, e.g. Severance';
   $('sent-note').textContent = k === 'match' ? 'The match name is sent to Gemini once, to learn the teams and players.' : 'The show name is sent to Gemini once, to learn its story.';
   updateWhere();
 }

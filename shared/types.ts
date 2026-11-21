@@ -43,7 +43,7 @@ export interface Stats {
   judgedOnDevice: number;
   judgedInCloud: number;
   cloudCalls: number;
-  cloudFeedChars: number; // feed text that left the device (cloud fallback only)
+  cloudFeedChars: number; // bytes of feed text/thumbnails that left the device (cloud fallback only)
   hidden: number;
 }
 

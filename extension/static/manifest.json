@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Spoiler Shield",
   "version": "0.2.0",
-  "description": "Hides spoilers by meaning, not keywords. Gemini Nano judges your feed on-device; the cloud is asked once per show.",
+  "description": "Hides TV and sports spoilers by meaning, not keywords. Gemini Nano judges your feed on-device where Chrome supports it.",
   "permissions": [
     "storage",
     "offscreen"

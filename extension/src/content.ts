@@ -111,7 +111,13 @@ function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler' | 'revealed
   overlay(el, state === 'pending' || state === 'spoiler' ? a : null, state === 'spoiler' ? j : null);
 }
 
+const optedOut = () => document.documentElement.dataset.ssOff !== undefined; // our demo's keyword-blocker comparison mode
+
 function scan() {
+  if (optedOut()) {
+    document.documentElement.classList.remove('ss-on');
+    return panel.show(false, []);
+  }
   if (!active.length) return;
   let cleared = 0;
   for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
@@ -175,7 +181,8 @@ async function judgeText() {
       hidden += Number(v.spoiler);
     });
     const onDevice = source === 'on_device';
-    const chars = onDevice ? 0 : batch.reduce((n, b) => n + b.item.text.length, 0);
+    const utf8 = new TextEncoder();
+    const chars = onDevice ? 0 : batch.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
     stats({ hidden, judgedOnDevice: onDevice ? batch.length : 0, judgedInCloud: onDevice ? 0 : batch.length, cloudCalls: onDevice ? 0 : 1, cloudFeedChars: chars });
     panel.batch(batch.length, hidden, source, performance.now() - t0, chars);
   } catch (e) {
@@ -196,8 +203,9 @@ async function judgeThumb() {
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
     j = { spoiler: r.result.spoiler, source: r.result.source, by: 'image' };
     if (j.spoiler) console.debug('[Spoiler Shield] thumbnail hidden:', r.result.why);
-    stats({ hidden: Number(j.spoiler), cloudCalls: j.source === 'on_device' ? 0 : 1 });
-    panel.thumb(j.spoiler, j.source, performance.now() - t0);
+    const sent = r.result.sentBytes ?? 0;
+    stats({ hidden: Number(j.spoiler), cloudCalls: j.source === 'on_device' ? 0 : 1, cloudFeedChars: sent });
+    panel.thumb(j.spoiler, j.source, performance.now() - t0, sent);
   } catch (e) {
     // The text was already judged safe; an unreadable thumbnail shouldn't hide it.
     console.warn('[Spoiler Shield] thumbnail check failed, using the text verdict', e);
@@ -232,6 +240,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 async function load() {
+  if (optedOut()) return;
   const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk', 'showPanel'])) as {
     shields?: Shield[]; allowed?: string[]; cloudOk?: boolean; showPanel?: boolean;
   };

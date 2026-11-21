@@ -1,5 +1,8 @@
 // Demo feed page: a video-site-like grid for a fictional show and a fictional match, so judges can test without accounts.
-import { DEMO_FEED, DEMO_MATCH_FEED, DEMO_THUMB_FEED } from '../../shared/demo-show';
+import { DEMO_FEED, DEMO_MATCH_FEED, DEMO_THUMB_FEED, DEMO_TITLE } from '../../shared/demo-show';
+
+const keywordMode = new URLSearchParams(location.search).get('mode') === 'keyword';
+if (keywordMode) document.documentElement.dataset.ssOff = ''; // keep the extension off this comparison view
 
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
@@ -59,3 +62,25 @@ show.splice(9, 0, DEMO_THUMB_FEED[1]);
 show.splice(13, 0, DEMO_THUMB_FEED[2]);
 document.getElementById('feed')!.append(...show.map(card));
 document.getElementById('match')!.append(...DEMO_MATCH_FEED.map((v, i) => card(v, 100 + i)));
+
+// "Write your own post": typed live, so anyone can check the judgement isn't scripted.
+document.getElementById('post')!.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('post-text') as HTMLInputElement;
+  const title = input.value.trim();
+  if (!title) return;
+  document.getElementById('feed')!.prepend(card({ title, channel: 'You' }, Date.now() % 1000));
+  input.value = '';
+});
+
+// ?mode=keyword: what a typical keyword blocker does to the same feed (for side-by-side comparison).
+// The extension stays out of this page (html[data-ss-off]).
+if (keywordMode) {
+  const keywords = [DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay'].map((k) => k.toLowerCase());
+  const note = document.getElementById('mode-note')!;
+  note.hidden = false;
+  note.textContent = `Keyword blocker mode: hides anything containing ${keywords.map((k) => `"${k}"`).join(', ')}.`;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ss-item]')) {
+    if (keywords.some((k) => el.innerText.toLowerCase().includes(k))) el.classList.add('kw-hidden');
+  }
+}
