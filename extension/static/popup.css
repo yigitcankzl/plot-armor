@@ -39,3 +39,9 @@ footer { display: flex; gap: 14px; align-items: center; justify-content: space-b
 .seg button.on { background: var(--line); color: var(--text); }
 .recap { grid-column: 1 / -1; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #11141a; color: #cfd3dd; font-size: 12px; white-space: pre-wrap; }
 .toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: #2a2f3a; border-radius: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+.recap { max-height: 190px; overflow: auto; }
+footer { flex-wrap: wrap; row-gap: 8px; }
+footer .primary.small { flex-basis: 100%; }
