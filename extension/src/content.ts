@@ -1,7 +1,8 @@
 // Content script: finds feed items, clears unrelated ones locally, sends related ones to the engine in batches,
-// and puts a notice card over the ones that would spoil.
+// checks thumbnails of items whose text looked safe, puts a notice card over spoilers, and shows a live panel.
 import { compileTerms, mentions } from '../../shared/prefilter';
 import type { FeedItem, Shield, Stats } from '../../shared/types';
+import { panel } from './panel';
 
 // One selector list for every supported site; keep in sync with content.css.
 const ITEMS = [
@@ -18,15 +19,19 @@ const ITEMS = [
   // Our demo feed
   '[data-ss-item]',
 ].join(',');
+// Thumbnails we can read without extra permissions: YouTube's image CDN allows CORS; the demo feed uses data: URLs.
+const THUMBS = 'img[src*="i.ytimg.com/vi"], img[data-ss-thumb]';
 const BATCH = 12;
 
 type Active = { shield: Shield; re: RegExp | null };
-type Judged = { spoiler: boolean; source: string };
+type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' };
+type Job = { el: HTMLElement; item: FeedItem; a: Active; rest: Active[]; thumb?: string }; // rest: other matching shields
 let active: Active[] = [];
 let allowed = new Set<string>(); // items the user marked "not a spoiler"
 let cloudOk = false; // user consented to cloud checks when there is no on-device model
 const verdicts = new Map<string, Judged>(); // per page, by item key
-const queue: { el: HTMLElement; item: FeedItem; a: Active }[] = [];
+const queue: Job[] = []; // text checks (batched)
+const thumbQueue: Job[] = []; // thumbnail checks (one image per prompt), after text
 let busy = false;
 
 const hash = (s: string) => {
@@ -35,6 +40,8 @@ const hash = (s: string) => {
   return String(h);
 };
 const stats = (delta: Partial<Stats>) => chrome.runtime.sendMessage({ type: 'stats', delta }).catch(() => {});
+const engine = (method: string, params: unknown) => chrome.runtime.sendMessage({ type: 'engine', method, params });
+
 /** Readable text of an item. innerText misses shadow/unslotted content and, on X, starts with name/handle/time. */
 function textOf(el: HTMLElement): string {
   const tweetText = [...el.querySelectorAll<HTMLElement>('[data-testid="tweetText"], [data-testid="card.wrapper"]')].map((n) => n.innerText);
@@ -46,7 +53,13 @@ function textOf(el: HTMLElement): string {
   }
   return el.innerText;
 }
-const where = (s: Shield) => (s.season ? `S${s.season}·E${s.episode}` : 'where you are');
+
+/** The reason says *where* in the story, never what happens (a reason must not spoil). */
+function reason(s: Shield, by?: string) {
+  if (s.kind === 'match') return by === 'image' ? `The thumbnail may show how ${s.title} went` : `Gives away how ${s.title} went`;
+  const at = s.season ? `S${s.season}·E${s.episode}` : 'where you are';
+  return by === 'image' ? `The thumbnail gives away events after ${at}` : `Talks about events after ${at}`;
+}
 
 /** Overlay text lives in data-label + CSS content, so it never shows up in the item's innerText (which we hash). */
 function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
@@ -71,9 +84,8 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
   if (!j) {
     line('pa-title', 'Checking…');
   } else {
-    // The reason is about *where* in the show, never what happens (a reason must not spoil).
     line('pa-title', compact ? 'Spoiler hidden' : `Spoiler hidden · ${a.shield.title}`);
-    line('pa-why', `Talks about events after ${where(a.shield)}`);
+    line('pa-why', reason(a.shield, j.by));
     const row = document.createElement('div');
     row.className = 'pa-row';
     for (const [act, label] of [['show', 'Show'], ['safe', 'Not a spoiler']]) {
@@ -101,6 +113,7 @@ function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler' | 'revealed
 
 function scan() {
   if (!active.length) return;
+  let cleared = 0;
   for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
     if (el.parentElement?.closest(ITEMS)) continue; // handled by its outermost item
     const text = textOf(el).replace(/\s+/g, ' ').trim().slice(0, 400);
@@ -110,10 +123,10 @@ function scan() {
     el.dataset.ssText = h;
     const key = el.querySelector('a[href]')?.getAttribute('href') || h;
     el.dataset.ssKey = key;
-    const a = active.find((x) => mentions(x.re, text));
+    const [a, ...rest] = active.filter((x) => mentions(x.re, text));
     if (!a || allowed.has(key)) {
       mark(el, 'safe');
-      stats({ clearedLocally: 1 });
+      cleared++;
       continue;
     }
     const cached = verdicts.get(key);
@@ -122,50 +135,82 @@ function scan() {
       continue;
     }
     mark(el, 'pending', a);
-    queue.push({ el, item: { key, text }, a });
+    queue.push({ el, item: { key, text }, a, rest, thumb: el.querySelector<HTMLImageElement>(THUMBS)?.src || undefined });
+  }
+  if (cleared) {
+    stats({ clearedLocally: cleared });
+    panel.cleared(cleared);
   }
   pump();
 }
 
-async function pump() {
-  if (busy || !queue.length) return;
-  busy = true;
-  // On-device prompts run one at a time, so judge what's on screen first.
-  const onScreen = (el: HTMLElement) => el.getBoundingClientRect().top < innerHeight * 1.5;
-  queue.sort((x, y) => Number(onScreen(y.el)) - Number(onScreen(x.el)));
+const onScreenFirst = (jobs: Job[]) => {
+  const on = (el: HTMLElement) => el.getBoundingClientRect().top < innerHeight * 1.5;
+  jobs.sort((x, y) => Number(on(y.el)) - Number(on(x.el)));
+};
+
+async function judgeText() {
+  onScreenFirst(queue);
   const a = queue[0].a;
-  const batch: typeof queue = [];
+  const batch: Job[] = [];
   for (let i = 0; i < queue.length && batch.length < BATCH; ) {
     if (queue[i].a === a) batch.push(...queue.splice(i, 1));
     else i++;
   }
+  const t0 = performance.now();
   try {
-    const r = await chrome.runtime.sendMessage({
-      type: 'engine', method: 'judge', params: { profile: a.shield.profile, items: batch.map((b) => b.item), allowCloud: cloudOk },
-    });
+    const r = await engine('judge', { profile: a.shield.profile, items: batch.map((b) => b.item), allowCloud: cloudOk });
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
     const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string }[]; source: string };
     let hidden = 0;
     vs.forEach((v, i) => {
-      const j = { spoiler: v.spoiler, source };
-      verdicts.set(v.key, j);
-      if (batch[i].el.dataset.ss === 'pending') mark(batch[i].el, v.spoiler ? 'spoiler' : 'safe', a, j);
-      hidden += Number(v.spoiler);
+      const b = batch[i];
+      const j: Judged = { spoiler: v.spoiler, source, by: 'text' };
       if (v.spoiler) console.debug('[Spoiler Shield] hidden:', v.why); // model's reason stays out of the UI: it could spoil
+      // Safe for this shield but it also mentions another one ("Marrow Bay" the town vs "Marrow Bay FC"): ask that one too.
+      if (!v.spoiler && b.rest.length) return queue.push({ ...b, a: b.rest[0], rest: b.rest.slice(1) });
+      if (!v.spoiler && b.thumb) return thumbQueue.push(b); // text is fine; the picture gets its own look before reveal
+      verdicts.set(v.key, j);
+      if (b.el.dataset.ss === 'pending') mark(b.el, v.spoiler ? 'spoiler' : 'safe', a, j);
+      hidden += Number(v.spoiler);
     });
     const onDevice = source === 'on_device';
-    stats({
-      hidden,
-      judgedOnDevice: onDevice ? batch.length : 0,
-      judgedInCloud: onDevice ? 0 : batch.length,
-      cloudCalls: onDevice ? 0 : 1,
-      cloudFeedChars: onDevice ? 0 : batch.reduce((n, b) => n + b.item.text.length, 0),
-    });
+    const chars = onDevice ? 0 : batch.reduce((n, b) => n + b.item.text.length, 0);
+    stats({ hidden, judgedOnDevice: onDevice ? batch.length : 0, judgedInCloud: onDevice ? 0 : batch.length, cloudCalls: onDevice ? 0 : 1, cloudFeedChars: chars });
+    panel.batch(batch.length, hidden, source, performance.now() - t0, chars);
   } catch (e) {
     console.warn('[Spoiler Shield] judge failed, keeping items hidden', e);
     const source = String(e).includes('NEEDS_CLOUD_CONSENT') ? 'consent' : 'error';
     for (const b of batch) mark(b.el, 'spoiler', a, { spoiler: true, source });
+    panel.failed(batch.length, source);
   }
+}
+
+async function judgeThumb() {
+  onScreenFirst(thumbQueue);
+  const b = thumbQueue.shift()!;
+  const t0 = performance.now();
+  let j: Judged;
+  try {
+    const r = await engine('judgeImage', { profile: b.a.shield.profile, text: b.item.text, imageUrl: b.thumb, allowCloud: cloudOk });
+    if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
+    j = { spoiler: r.result.spoiler, source: r.result.source, by: 'image' };
+    if (j.spoiler) console.debug('[Spoiler Shield] thumbnail hidden:', r.result.why);
+    stats({ hidden: Number(j.spoiler), cloudCalls: j.source === 'on_device' ? 0 : 1 });
+    panel.thumb(j.spoiler, j.source, performance.now() - t0);
+  } catch (e) {
+    // The text was already judged safe; an unreadable thumbnail shouldn't hide it.
+    console.warn('[Spoiler Shield] thumbnail check failed, using the text verdict', e);
+    j = { spoiler: false, source: 'error', by: 'text' };
+  }
+  verdicts.set(b.item.key, j);
+  if (b.el.dataset.ss === 'pending') mark(b.el, j.spoiler ? 'spoiler' : 'safe', b.a, j);
+}
+
+async function pump() {
+  if (busy || !(queue.length || thumbQueue.length)) return;
+  busy = true; // on-device prompts run one at a time anyway
+  await (queue.length ? judgeText() : judgeThumb());
   busy = false;
   pump();
 }
@@ -187,13 +232,17 @@ document.addEventListener('click', (e) => {
 }, true);
 
 async function load() {
-  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk'])) as { shields?: Shield[]; allowed?: string[]; cloudOk?: boolean };
+  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk', 'showPanel'])) as {
+    shields?: Shield[]; allowed?: string[]; cloudOk?: boolean; showPanel?: boolean;
+  };
   allowed = new Set(got.allowed ?? []);
   cloudOk = !!got.cloudOk;
   active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);
+  panel.show(active.length > 0 && got.showPanel !== false, active.map((x) => x.shield.title));
   verdicts.clear();
   queue.length = 0;
+  thumbQueue.length = 0;
   document.querySelectorAll<HTMLElement>('[data-ss-text]').forEach((el) => delete el.dataset.ssText); // re-judge everything
   scan();
 }
@@ -202,5 +251,5 @@ let scheduled = 0;
 new MutationObserver(() => {
   if (!scheduled) scheduled = window.setTimeout(() => ((scheduled = 0), scan()), 120);
 }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-chrome.storage.onChanged.addListener((c) => (c.shields || c.cloudOk) && load());
+chrome.storage.onChanged.addListener((c) => (c.shields || c.cloudOk || c.showPanel) && load());
 load();

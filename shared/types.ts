@@ -3,6 +3,7 @@
 /** What the viewer has told us about one show/game/match. */
 export interface Shield {
   id: string;
+  kind?: 'show' | 'match'; // default 'show'
   title: string;
   season?: number;
   episode?: number; // last episode the viewer has finished

@@ -1,7 +1,7 @@
 // All model calls go through Firebase AI Logic (firebase/ai). Nothing calls a model API directly.
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type Part } from 'firebase/ai';
 import type { FeedItem, SpoilerProfile } from '../../shared/types';
 
 declare const __FIREBASE_CONFIG__: Record<string, string>;
@@ -68,6 +68,31 @@ export const judgeModel: GenerativeModel = getGenerativeModel(ai, {
   },
 });
 
+const imageSchema = {
+  type: 'object',
+  properties: { spoiler: { type: 'boolean' }, why: { type: 'string' } },
+  required: ['spoiler', 'why'],
+};
+
+/** Thumbnails: same hybrid split, with image input (Gemini Nano reads JPEG/PNG on-device). */
+const imageJudgeModel: GenerativeModel = getGenerativeModel(ai, {
+  mode: InferenceMode.PREFER_ON_DEVICE,
+  onDeviceParams: {
+    createOptions: { expectedInputs: [...english, { type: 'image' }], expectedOutputs: english },
+    promptOptions: { responseConstraint: imageSchema },
+  },
+  inCloudParams: {
+    model: CLOUD_JUDGE_MODEL,
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: imageSchema, temperature: 0 },
+  },
+});
+
+/** Generative, long input: the spoiler-free recap is written in the cloud. */
+const recapModel = getGenerativeModel(ai, {
+  mode: InferenceMode.ONLY_IN_CLOUD,
+  inCloudParams: { model: CLOUD_PROFILE_MODEL, generationConfig: { temperature: 0.4 } },
+});
+
 /** Rare, needs world knowledge + long context: always the cloud. Called once per show/progress. */
 const profileModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
@@ -78,7 +103,7 @@ const profileModel = getGenerativeModel(ai, {
 });
 
 /** The free tier answers 500/503 under load ("high demand", "deadline expired"); a short retry usually works. */
-async function generate(model: GenerativeModel, prompt: string) {
+async function generate(model: GenerativeModel, prompt: string | (string | Part)[]) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await model.generateContent(prompt);
@@ -116,6 +141,42 @@ Return JSON:
   const res = await generate(profileModel, prompt);
   const { names = [], ...p } = JSON.parse(res.response.text());
   return { ...p, terms: [...new Set([...p.terms, ...names])], source };
+}
+
+/** Matches you'll watch later: no synopses exist, the spoilers are the result and what happens in it. */
+export async function buildMatchProfile(title: string, note?: string): Promise<SpoilerProfile> {
+  const prompt = `You protect a sports fan from spoilers for the match "${title}" which they will watch later.${note ? ` Note: ${note}.` : ''}
+Return JSON:
+- show: the match as fans write it (e.g. "Arsenal vs Tottenham").
+- boundary: "before watching the match".
+- terms: 15-40 words that show a post is about this match: both teams and their short names, nicknames and hashtags, the competition, the stadium, derby names.
+- names: players, coaches and referees likely involved, the way fans write them (surnames, nicknames).
+- seen_summary: under 40 words: the viewer only knows the fixture and team news before kick-off.
+- spoilers: 10-20 kinds of facts the viewer must not learn: the final or current score, who won or lost, goals and scorers, red cards, penalties, injuries during the match, comebacks, highlights, player ratings, post-match reactions and table consequences.`;
+  const res = await generate(profileModel, prompt);
+  const { names = [], ...p } = JSON.parse(res.response.text());
+  return { ...p, terms: [...new Set([...p.terms, ...names])], source: 'model-knowledge' };
+}
+
+/** "Where was I?": a recap built only from what the viewer has already watched. */
+export async function recap(title: string, boundary: string, seen: string[]): Promise<string> {
+  const prompt = `Write a spoiler-free "previously on" recap of "${title}" for a viewer who has watched up to ${boundary}.
+Use ONLY the synopses below; never mention anything that happens later, and don't hint at what comes next.
+${seen.length ? seen.join('\n') : 'No synopses available: use only what is commonly known about the story up to that point.'}
+Format: 4-6 short sentences of plain text, then one line starting with "Last time:" about the last watched episode.`;
+  return (await generate(recapModel, prompt)).response.text().trim();
+}
+
+/** One thumbnail of an item whose text looked safe: does the picture give something away? */
+export async function judgeImage(profile: SpoilerProfile, text: string, jpegBase64: string) {
+  const prompt = `A viewer of "${profile.show}" has only seen up to ${profile.boundary}.
+They must NOT learn any of these:
+${profile.spoilers.map((s) => `- ${s}`).join('\n')}
+This is the thumbnail of a feed item titled "${text.replace(/\s+/g, ' ').slice(0, 160)}".
+Does the image itself reveal or strongly hint at any of the facts above or another event after the viewer's point (text written in the image, a character who dies or returns, a death, a grave, a result or scoreboard)? Answer spoiler (true/false) and why (max 10 words, no spoiler details).`;
+  const res = await generate(imageJudgeModel, [prompt, { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }]);
+  const v = JSON.parse(res.response.text()) as { spoiler: boolean; why: string };
+  return { spoiler: !!v.spoiler, why: v.why, source: (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud' };
 }
 
 export interface JudgeResult {

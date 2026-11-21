@@ -1,4 +1,4 @@
-import { DEMO_BOUNDARY, DEMO_EPISODES, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_BOUNDARY, DEMO_EPISODES, DEMO_MATCH, DEMO_TITLE } from '../../shared/demo-show';
 import { emptyStats, type Shield, type Stats } from '../../shared/types';
 
 declare const __ENGINE_ORIGIN__: string;
@@ -34,17 +34,35 @@ async function render() {
   for (const s of shields) {
     const li = document.createElement('li');
     const next = (s.episode ?? 0) + 1;
-    li.innerHTML = `<span class="t"></span><input type="checkbox" title="Protect me from this show"><span class="b"></span>
-      <span class="actions"><button class="link next"></button><button class="link danger del">Remove</button></span>`;
+    const match = s.kind === 'match';
+    li.innerHTML = `<span class="t"></span><input type="checkbox" title="Protect me"><span class="b"></span>
+      <span class="actions"><button class="link next"></button>${match ? '' : '<button class="link recap-btn">Where was I?</button>'}<button class="link danger del">Remove</button></span>`;
     li.querySelector('.t')!.textContent = s.title;
-    li.querySelector('.b')!.textContent = `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for`;
-    li.querySelector('.next')!.textContent = `I watched E${next}`;
+    li.querySelector('.b')!.textContent = match
+      ? 'Scores and results hidden until you watch it'
+      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for`;
+    li.querySelector('.next')!.textContent = match ? 'I watched it' : `I watched E${next}`;
+    li.querySelector<HTMLButtonElement>('.recap-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      const box = li.querySelector('.recap') ?? li.appendChild(Object.assign(document.createElement('div'), { className: 'recap' }));
+      box.textContent = 'Writing a recap of what you have already watched… (cloud)';
+      btn.disabled = true;
+      try {
+        box.textContent = await engine('recap', { shield: s, provided: s.id === 'demo' ? demoSynopses(s.episode ?? 0) : undefined });
+        chrome.runtime.sendMessage({ type: 'stats', delta: { cloudCalls: 1 } });
+      } catch (err) {
+        box.textContent = `Couldn't write the recap: ${(err as Error).message}`;
+      }
+      btn.disabled = false;
+    });
     const box = li.querySelector('input')!;
     box.checked = s.active;
     box.onchange = async () => setShields((await getShields()).map((x) => (x.id === s.id ? { ...x, active: box.checked } : x)));
     li.querySelector<HTMLButtonElement>('.del')!.onclick = async () => setShields((await getShields()).filter((x) => x.id !== s.id));
-    li.querySelector<HTMLButtonElement>('.next')!.onclick = () =>
-      addShield({ ...s, episode: next }, s.id === 'demo' ? demoSynopses(next) : undefined);
+    li.querySelector<HTMLButtonElement>('.next')!.onclick = async () =>
+      match
+        ? setShields((await getShields()).filter((x) => x.id !== s.id)) // watched: nothing left to protect
+        : addShield({ ...s, episode: next }, s.id === 'demo' ? demoSynopses(next) : undefined);
     ul.append(li);
   }
 }
@@ -67,29 +85,41 @@ async function addShield(s: Shield, provided?: { seen: string[]; unseen: string[
   }
 }
 
+let kind: 'show' | 'match' = 'show';
 const updateWhere = () => {
   const s = +$<HTMLInputElement>('season').value || 1;
   const e = +$<HTMLInputElement>('episode').value || 0;
-  $('where').textContent = e ? `Everything after S${s}·E${e} stays hidden.` : `Everything from season ${s} on stays hidden.`;
+  $('where').textContent = kind === 'match'
+    ? 'Scores, results and highlights stay hidden until you mark it watched.'
+    : e ? `Everything after S${s}·E${e} stays hidden.` : `Everything from season ${s} on stays hidden.`;
 };
+function setKind(k: 'show' | 'match') {
+  kind = k;
+  $('kind-show').classList.toggle('on', k === 'show');
+  $('kind-match').classList.toggle('on', k === 'match');
+  $('ep-row').hidden = k === 'match';
+  $<HTMLInputElement>('title').placeholder = k === 'match' ? 'Match, e.g. Arsenal vs Tottenham' : 'Show name, e.g. Severance';
+  $('sent-note').textContent = k === 'match' ? 'The match name is sent to Gemini once, to learn the teams and players.' : 'The show name is sent to Gemini once, to learn its story.';
+  updateWhere();
+}
+$('kind-show').onclick = () => setKind('show');
+$('kind-match').onclick = () => setKind('match');
 $('season').oninput = $('episode').oninput = updateWhere;
 updateWhere();
 
 $('add').onsubmit = (e) => {
   e.preventDefault();
-  addShield({
-    id: crypto.randomUUID(),
-    title: $<HTMLInputElement>('title').value.trim(),
-    season: +$<HTMLInputElement>('season').value || 1,
-    episode: +$<HTMLInputElement>('episode').value || 0,
-    active: true,
-  });
+  const title = $<HTMLInputElement>('title').value.trim();
+  addShield(kind === 'match'
+    ? { id: crypto.randomUUID(), kind, title, active: true }
+    : { id: crypto.randomUUID(), kind, title, season: +$<HTMLInputElement>('season').value || 1, episode: +$<HTMLInputElement>('episode').value || 0, active: true });
 };
 $('show-add').onclick = () => ($('add').hidden = !$('add').hidden);
 
 $('demo').onclick = async () => {
   const { season, episode } = DEMO_BOUNDARY;
   await addShield({ id: 'demo', title: DEMO_TITLE, season, episode, active: true }, demoSynopses(episode));
+  await addShield({ id: 'demo-match', kind: 'match', title: DEMO_MATCH, active: true });
   chrome.tabs.create({ url: `${__ENGINE_ORIGIN__}/demo.html` });
 };
 
@@ -103,6 +133,9 @@ async function renderConsent() {
   $('stop-cloud').hidden = onDeviceReady || !cloudOk;
 }
 $('reset').onclick = () => chrome.storage.local.set({ stats: emptyStats() });
+const panelBox = $<HTMLInputElement>('show-panel');
+chrome.storage.local.get('showPanel').then(({ showPanel }) => (panelBox.checked = showPanel !== false));
+panelBox.onchange = () => chrome.storage.local.set({ showPanel: panelBox.checked });
 
 chrome.storage.onChanged.addListener((c) => {
   if (c.stats) renderStats((c.stats.newValue as Stats) ?? emptyStats());

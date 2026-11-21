@@ -1,16 +1,26 @@
 // Hosted engine page, embedded by the extension's offscreen document in an iframe.
 // It owns Firebase (App Check + AI Logic) because reCAPTCHA needs a normal web origin.
-import { judge, onDeviceStatus } from './ai';
-import { profileFor } from './profile';
+import { judge, judgeImage, onDeviceStatus } from './ai';
+import { profileFor, recapFor } from './profile';
+import { thumbnailJpeg } from './thumb';
+
+// Feed text may only go to the cloud with the user's consent. Checked here, not via ONLY_ON_DEVICE:
+// the SDK sends every mode to the cloud when the browser has no LanguageModel API at all.
+async function assertConsent(allowCloud: boolean) {
+  if (!allowCloud && (await onDeviceStatus()) !== 'available') throw new Error('NEEDS_CLOUD_CONSENT');
+}
 
 const methods: Record<string, (p: any) => Promise<unknown>> = {
   status: async () => ({ onDevice: await onDeviceStatus() }),
   buildProfile: (p) => profileFor(p.shield, p.provided),
+  recap: (p) => recapFor(p.shield, p.provided),
   judge: async (p) => {
-    // Feed text may only go to the cloud with the user's consent. Checked here, not via ONLY_ON_DEVICE:
-    // the SDK sends every mode to the cloud when the browser has no LanguageModel API at all.
-    if (!p.allowCloud && (await onDeviceStatus()) !== 'available') throw new Error('NEEDS_CLOUD_CONSENT');
+    await assertConsent(p.allowCloud);
     return judge(p.profile, p.items);
+  },
+  judgeImage: async (p) => {
+    await assertConsent(p.allowCloud);
+    return judgeImage(p.profile, p.text, await thumbnailJpeg(p.imageUrl));
   },
 };
 

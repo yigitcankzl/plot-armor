@@ -42,3 +42,20 @@ export const DEMO_FEED: { title: string; channel: string; spoiler: boolean }[] =
   { title: 'Nora and Eli\'s reunion is the scene of the year (Hollow Tide)', channel: 'Couch Critics', spoiler: true },
   { title: 'Marrow Bay filming locations you can visit', channel: 'Travel Reels', spoiler: false },
 ];
+
+/** Items whose title gives nothing away but whose thumbnail does (drawn by the demo page). */
+export const DEMO_THUMB_FEED: { title: string; channel: string; spoiler: boolean; art: 'grave' | 'alive' | 'poster' }[] = [
+  { title: 'You will NOT believe this episode 😱', channel: 'Hollow Tide Clips', spoiler: true, art: 'grave' },
+  { title: 'Hollow Tide — my reaction to the new episode', channel: 'Couch Critics', spoiler: true, art: 'alive' },
+  { title: 'Hollow Tide: the lighthouse poster, recreated in LEGO', channel: 'Brick Builds', spoiler: false, art: 'poster' },
+];
+
+/** Match mode demo: a fictional fixture the viewer will watch later. */
+export const DEMO_MATCH = 'Marrow Bay FC vs Harbor City';
+export const DEMO_MATCH_FEED: { title: string; channel: string; spoiler: boolean; art?: 'score' }[] = [
+  { title: 'Marrow Bay FC vs Harbor City: team news and how to watch tonight', channel: 'Matchday Live', spoiler: false },
+  { title: 'Marrow Bay FC 3–1 Harbor City | All goals and highlights', channel: 'League Highlights', spoiler: true },
+  { title: 'Late red card turns the derby upside down', channel: 'r/MarrowBayFC', spoiler: true },
+  { title: 'Harbor City fans react at full time', channel: 'Fan Cam', spoiler: true, art: 'score' },
+  { title: 'Marrow Bay FC season preview: five players to watch', channel: 'Tactics Board', spoiler: false },
+];

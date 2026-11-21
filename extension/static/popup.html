@@ -23,18 +23,22 @@
       Checked on this device <b id="s-local">0</b> · Sent to cloud <b id="s-sent">0</b> chars · Cloud calls <b id="s-cloud">0</b>
     </p>
     <ul id="shields"></ul>
-    <button id="show-add" class="ghost">+ Add a show</button>
+    <button id="show-add" class="ghost">+ Add a show or a match</button>
   </section>
 
   <form id="add" hidden>
     <h2>What are you watching?</h2>
+    <div class="seg" role="tablist">
+      <button type="button" id="kind-show" class="on" role="tab">TV show</button>
+      <button type="button" id="kind-match" role="tab">Match I'll watch later</button>
+    </div>
     <input id="title" placeholder="Show name, e.g. Severance" required autocomplete="off">
-    <div class="row">
+    <div class="row" id="ep-row">
       <label>Season <input id="season" type="number" min="1" value="1"></label>
       <label>Last episode you watched <input id="episode" type="number" min="0" value="1"></label>
     </div>
     <p id="where" class="muted"></p>
-    <p class="muted">The show name is sent to Gemini once, to learn its story.</p>
+    <p class="muted" id="sent-note">The show name is sent to Gemini once, to learn its story.</p>
     <button type="submit" class="primary">Protect me</button>
     <p id="add-status" class="muted" role="status"></p>
     <button type="button" id="demo" class="ghost">Try it on the demo feed</button>
@@ -43,6 +47,7 @@
   <footer>
     <button id="enable" class="primary small" hidden>Enable on-device AI</button>
     <button id="stop-cloud" class="link" hidden>Stop cloud checks</button>
+    <label class="toggle"><input type="checkbox" id="show-panel" checked> Live panel</label>
     <button id="reset" class="link">Reset counters</button>
   </footer>
   <script type="module" src="popup.js"></script>

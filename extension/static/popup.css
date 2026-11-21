@@ -1,10 +1,10 @@
 :root { --bg: #0f1115; --card: #181b22; --line: #262b36; --text: #e8eaf0; --muted: #8b91a1; --accent: #7c9cff; --danger: #ff6b6b; --ok: #39d98a; --warn: #ffc46b; }
 * { box-sizing: border-box; }
-body { width: 360px; max-height: 590px; margin: 0; padding: 14px; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, sans-serif; }
+body { width: 360px; max-height: 590px; overflow-x: hidden; margin: 0; padding: 14px; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, sans-serif; }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 h1 { font-size: 15px; margin: 0; }
 h2 { font-size: 15px; margin: 4px 0 10px; }
-.pill { font-size: 11px; padding: 3px 9px; border-radius: 99px; background: var(--card); color: var(--muted); }
+.pill { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 3px 9px; border-radius: 99px; background: var(--card); color: var(--muted); }
 .pill.on-device { color: var(--ok); }
 .pill.cloud { color: var(--warn); }
 .hero { display: flex; align-items: baseline; gap: 8px; }
@@ -34,3 +34,8 @@ footer { display: flex; gap: 14px; align-items: center; justify-content: space-b
 .notice { background: #2a2213; border: 1px solid #5a4520; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
 .notice p { margin: 6px 0 8px; color: #e9dcc3; font-size: 12px; }
 .notice .buttons { display: flex; gap: 12px; align-items: center; }
+.seg { display: flex; background: var(--card); border-radius: 8px; padding: 3px; margin-bottom: 8px; }
+.seg button { flex: 1; background: none; border: 0; color: var(--muted); border-radius: 6px; padding: 6px; font-size: 12px; }
+.seg button.on { background: var(--line); color: var(--text); }
+.recap { grid-column: 1 / -1; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #11141a; color: #cfd3dd; font-size: 12px; white-space: pre-wrap; }
+.toggle { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; }
