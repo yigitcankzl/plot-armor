@@ -15,6 +15,7 @@ Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); tr
 - **Meaning, not keywords.** Catches "THAT ending 😳" or "RIP to the best character" and leaves alone a review of an episode you have seen, a cast interview, or a jacket review that happens to share a character's name.
 - **Knows your episode.** The spoiler profile is built from Wikipedia episode summaries split at your progress, so it can cover shows newer than the model when Wikipedia has episode summaries (the popup shows where a profile came from). "I watched E5" moves the boundary.
 - **Thumbnails too (YouTube and the demo feed).** Items whose text looks safe get their thumbnail checked: a gravestone or a scoreboard spoils as much as a title.
+- **Knows what you're watching.** Open an episode (a YouTube video titled "S2E3", the demo player, or any tab via **What am I watching here?**) and it asks: *move my spoiler line to E5?* or, for a show you don't protect yet, *hide spoilers after this episode?* One tap; it never changes anything on its own. The episode number comes from the title by rule; Gemini (on-device first) only reads the show's name.
 - **Match mode.** Scores, goals and red cards stay hidden until you mark the match watched.
 - **Where was I?** A recap written only from the episodes you have already watched.
 - **Live panel.** Shows on the page what was cleared locally, what the model checked, where (on this device or in the cloud), how long it took and how many bytes of your feed were sent.
@@ -26,6 +27,7 @@ Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); tr
 | Judge posts (batches of 12, JSON verdicts) | every related item | `InferenceMode.PREFER_ON_DEVICE` → Gemini Nano, cloud fallback | `web/src/ai.ts` `judge()` |
 | Judge thumbnails (image input) | related items that passed the text check | `PREFER_ON_DEVICE` with image input | `web/src/ai.ts` `judgeImage()` |
 | Spoiler profile (names + facts after your episode) | once per show / episode | `InferenceMode.ONLY_IN_CLOUD` | `web/src/ai.ts` `buildProfile()`, `buildMatchProfile()` |
+| "What am I watching?": show name from a page title with an episode number | once per page you open | `PREFER_ON_DEVICE` (your viewing stays on the device when Nano runs) | `web/src/ai.ts` `identify()`, `extension/src/watching.ts` |
 | "Where was I?" recap | on request | `ONLY_IN_CLOUD` | `web/src/ai.ts` `recap()` |
 
 - Structured output on both paths: `onDeviceParams.promptOptions.responseConstraint` (on-device) and `inCloudParams.generationConfig.responseJsonSchema` (cloud).

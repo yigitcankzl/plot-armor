@@ -15,6 +15,12 @@ export const DEMO_EPISODES = [
   'S1E8 "Hollow": Nora opens the sea wall and floods the bay to bury what Tidewater found. The lighthouse falls. Eli disappears again with Ilse Hart.',
 ];
 
+/** Watched / not yet watched synopses for a boundary in the demo show (the demo never needs Wikipedia). */
+export function demoSynopses(episode: number) {
+  const n = (line: string) => +line.match(/E(\d+)/)![1];
+  return { seen: DEMO_EPISODES.filter((l) => n(l) <= episode), unseen: DEMO_EPISODES.filter((l) => n(l) > episode) };
+}
+
 /** Labeled feed for the demo page and the eval. spoiler = reveals anything after S1E4. */
 export const DEMO_FEED: { title: string; channel: string; spoiler: boolean }[] = [
   { title: 'Hollow Tide — Official Trailer', channel: 'Northlight Studios', spoiler: false },

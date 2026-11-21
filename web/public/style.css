@@ -19,3 +19,7 @@ img.thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; obj
 .kw-hidden .thumb, .kw-hidden .meta { filter: blur(14px) grayscale(.6); }
 .kw-hidden { position: relative; }
 .kw-hidden::after { content: "Blocked by keyword"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; }
+
+.player .screen { aspect-ratio: 16/9; max-height: 360px; border-radius: 14px; background: linear-gradient(135deg, #1d3b5b, #0b1520); display: grid; place-items: center; margin-bottom: 14px; }
+.player .screen span { font-size: 64px; color: rgba(255,255,255,.75); }
+.player h2 { margin: 0 0 6px; }

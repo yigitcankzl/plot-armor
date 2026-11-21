@@ -4,6 +4,7 @@ import { compileTerms, mentions } from '../../shared/prefilter';
 import { episodeHint } from '../../shared/episodes';
 import type { FeedItem, Shield, Stats } from '../../shared/types';
 import { panel } from './panel';
+import { apply, card, decide, playingTitle, question } from './watching';
 
 // One selector list for every supported site; keep in sync with content.css.
 const ITEMS = [
@@ -29,6 +30,8 @@ type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' };
 type Job = { el: HTMLElement; item: FeedItem; a: Active; rest: Active[]; thumb?: string }; // rest: other matching shields
 let active: Active[] = [];
 let allowed = new Set<string>(); // items the user marked "not a spoiler"
+let loaded = false; // shields read from storage at least once
+let shields: Shield[] = []; // all of them, for "what are you watching?"
 let cloudOk = false; // user consented to cloud checks when there is no on-device model
 const verdicts = new Map<string, Judged>(); // per page, by item key
 const queue: Job[] = []; // text checks (batched)
@@ -120,6 +123,7 @@ function scan() {
     document.documentElement.classList.remove('ss-on');
     return panel.show(false, []);
   }
+  if (loaded) watching();
   if (!active.length) return;
   let cleared = 0;
   for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
@@ -234,6 +238,30 @@ async function pump() {
   pump();
 }
 
+// The page names an episode you're playing: offer to move your line there (or protect a new show). One ask per title.
+const call = async (method: string, params: unknown) => {
+  const r = await engine(method, params);
+  if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
+  return r.result;
+};
+const asked = new Set<string>();
+async function watching() {
+  const t = playingTitle();
+  if (!t || asked.has(t)) return;
+  asked.add(t);
+  const o = await decide(t, shields, call, cloudOk).catch((e) => (console.warn('[Plot Armor] identify failed', e), null));
+  if (!o || playingTitle() !== t) return;
+  const [q, yes] = question(o);
+  if (!(await card(q, yes))) return;
+  card(o.kind === 'move' ? `Moving your line to E${o.episode}… (one cloud call)` : `Learning what spoils ${o.title}… (one cloud call)`, undefined, 60000);
+  try {
+    await apply(o, call);
+    card(`Done. Everything after S${o.season}·E${o.episode} stays hidden; the rest of the page is re-checked.`);
+  } catch (e) {
+    card(`Couldn't update: ${(e as Error).message}`);
+  }
+}
+
 // Hidden items never open on click; only the card's buttons act.
 document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-ss="spoiler"], [data-ss="pending"]');
@@ -256,6 +284,8 @@ async function load() {
     shields?: Shield[]; allowed?: string[]; cloudOk?: boolean; showPanel?: boolean;
   };
   allowed = new Set(got.allowed ?? []);
+  shields = got.shields ?? [];
+  loaded = true;
   cloudOk = !!got.cloudOk;
   active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);

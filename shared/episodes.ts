@@ -3,7 +3,7 @@
 export type Marker = { season: number; episode: number };
 
 const PATTERNS = [
-  /\bs(\d{1,2})\s?e(\d{1,3})\b/gi, // S2E5, S02E04, s2 e5
+  /\bs(\d{1,2})[\s:·.]?e(\d{1,3})\b/gi, // S2E5, S02E04, s2 e5, S2:E5 (streaming sites), S1·E4
   /\b(\d{1,2})x(\d{1,3})\b/gi, // 2x07
   /\bseason\s+(\d{1,2})\s*[,:-]?\s*(?:episode|ep\.?)\s*(\d{1,3})\b/gi, // Season 2 Episode 7, Season 2, Ep 7
 ];
@@ -32,5 +32,6 @@ if (typeof process !== 'undefined' && process.argv[1]?.endsWith('episodes.ts')) 
   eq(episodeHint('Severance S02E04 - Helena', 2, 4), 'before', 'S02E04');
   eq(episodeHint('Severance Season 2 is Frustrating', 2, 4), null, 'no marker');
   eq(episodeHint('1080x720 trailer', 2, 4), null, 'resolution is not a marker');
+  eq(episodeHint('Severance: S2:E5 "Trojan\'s Horse"', 2, 4), 'after', 'S2:E5');
   console.log('episodes ok');
 }

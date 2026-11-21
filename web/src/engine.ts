@@ -1,6 +1,6 @@
 // Hosted engine page, embedded by the extension's offscreen document in an iframe.
 // It owns Firebase (App Check + AI Logic) because reCAPTCHA needs a normal web origin.
-import { judge, judgeImage, onDeviceStatus } from './ai';
+import { identify, judge, judgeImage, onDeviceStatus } from './ai';
 import { profileFor, recapFor } from './profile';
 import { thumbnailJpeg } from './thumb';
 
@@ -25,6 +25,10 @@ const methods: Record<string, (p: any) => Promise<unknown>> = {
   judge: async (p) => {
     await assertConsent(p.allowCloud);
     return judge(p.profile, p.items);
+  },
+  identify: async (p) => {
+    await assertConsent(p.allowCloud); // a page title is your viewing history: same rule as feed text
+    return identify(p.text);
   },
   judgeImage: async (p) => {
     await assertConsent(p.allowCloud, true);

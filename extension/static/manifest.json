@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Plot Armor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Hides TV and sports spoilers by meaning, not keywords. Gemini Nano judges your feed on-device where Chrome supports it.",
   "permissions": [
     "storage",
-    "offscreen"
+    "offscreen",
+    "activeTab",
+    "scripting"
   ],
   "background": {
     "service_worker": "background.js",

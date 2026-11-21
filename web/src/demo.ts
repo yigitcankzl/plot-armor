@@ -1,5 +1,5 @@
 // Demo feed page: a video-site-like grid for a fictional show and a fictional match, so judges can test without accounts.
-import { DEMO_FEED, DEMO_MATCH_FEED, DEMO_THUMB_FEED, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_EPISODES, DEMO_FEED, DEMO_MATCH_FEED, DEMO_THUMB_FEED, DEMO_TITLE } from '../../shared/demo-show';
 
 const keywordMode = new URLSearchParams(location.search).get('mode') === 'keyword';
 if (keywordMode) document.documentElement.dataset.ssOff = ''; // keep the extension off this comparison view
@@ -83,4 +83,15 @@ if (keywordMode) {
   for (const el of document.querySelectorAll<HTMLElement>('[data-ss-item]')) {
     if (keywords.some((k) => el.innerText.toLowerCase().includes(k))) el.classList.add('kw-hidden');
   }
+}
+
+// ?watch=5: a "player" for one episode of the demo show, with the feed underneath as "up next".
+const watch = Number(new URLSearchParams(location.search).get('watch'));
+const ep = DEMO_EPISODES.find((l) => l.startsWith(`S1E${watch} `));
+if (ep) {
+  document.getElementById('player')!.hidden = false;
+  document.getElementById('play-link')!.hidden = true;
+  document.getElementById('now')!.textContent = `${DEMO_TITLE} S1E${watch} · ${ep.match(/"(.+?)"/)![1]}`;
+  document.querySelector('main > h1')!.textContent = 'Now playing';
+  document.querySelector('main > p.muted')!.remove();
 }

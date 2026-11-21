@@ -1,5 +1,7 @@
-import { DEMO_BOUNDARY, DEMO_EPISODES, DEMO_MATCH, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_BOUNDARY, DEMO_MATCH, DEMO_TITLE, demoSynopses } from '../../shared/demo-show';
 import { emptyStats, type Shield, type Stats } from '../../shared/types';
+import { markers } from '../../shared/episodes';
+import { apply, decide, question } from './watching';
 
 declare const __ENGINE_ORIGIN__: string;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -20,11 +22,6 @@ function renderStats(s: Stats) {
   $('s-cloudai').textContent = fmt(s.judgedInCloud);
   $('s-sent').textContent = s.cloudFeedChars < 1024 ? `${s.cloudFeedChars} B` : `${(s.cloudFeedChars / 1024).toFixed(1)} KB`;
   $('s-cloud').textContent = fmt(s.cloudCalls);
-}
-
-function demoSynopses(episode: number) {
-  const n = (line: string) => +line.match(/E(\d+)/)![1];
-  return { seen: DEMO_EPISODES.filter((l) => n(l) <= episode), unseen: DEMO_EPISODES.filter((l) => n(l) > episode) };
 }
 
 async function render() {
@@ -162,3 +159,54 @@ engine('status').then(
   },
   () => ($('mode').textContent = 'Engine offline'),
 );
+
+// "What am I watching here?": any site (streaming services too). Reads the open tab only on this click (activeTab).
+$('tab-check').onclick = async () => {
+  const q = $('tab-q');
+  const yes = $<HTMLButtonElement>('tab-yes');
+  $('tab-offer').hidden = false;
+  yes.hidden = true;
+  q.textContent = 'Reading this tab…';
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id! },
+      func: () => [
+        document.querySelector('[data-ss-watching]')?.textContent, // our demo player
+        document.querySelector('[data-uia="video-title"]')?.textContent, // a streaming player's title (unverified)
+        document.querySelector('ytd-watch-metadata h1')?.textContent,
+        document.querySelector('meta[property="og:title"]')?.getAttribute('content'),
+        document.querySelector('h1')?.textContent,
+        document.title,
+      ].map((s) => (s ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean),
+    });
+    const texts = (result ?? []) as string[];
+    const title = texts.find((t) => markers(t).length) ?? texts[0] ?? '';
+    const { cloudOk } = await chrome.storage.local.get('cloudOk');
+    const o = await decide(title, await getShields(), engine, !!cloudOk);
+    if (!o) return void (q.textContent = markers(title).length
+      ? `You're up to date on this one ("${title.slice(0, 70)}").`
+      : `No episode number on this page ("${title.slice(0, 70)}").`);
+    const [text, label] = question(o);
+    q.textContent = text;
+    yes.textContent = label;
+    yes.hidden = false;
+    yes.onclick = async () => {
+      yes.disabled = true;
+      q.textContent = 'Updating… (one cloud call)';
+      try {
+        await apply(o, engine);
+        q.textContent = `Done. Everything after S${o.season}·E${o.episode} stays hidden.`;
+        yes.hidden = true;
+      } catch (e) {
+        q.textContent = `Couldn't update: ${(e as Error).message}`;
+      }
+      yes.disabled = false;
+    };
+  } catch (e) {
+    const m = (e as Error).message;
+    q.textContent = m.includes('NEEDS_CLOUD_CONSENT')
+      ? 'Reading the show name needs on-device AI or "Allow cloud checks".'
+      : `Couldn't read this tab: ${m}`;
+  }
+};

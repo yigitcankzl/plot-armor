@@ -1,7 +1,7 @@
 // All model calls go through Firebase AI Logic (firebase/ai). Nothing calls a model API directly.
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type HybridParams, type Part } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type Part } from 'firebase/ai';
 import type { FeedItem, SpoilerProfile } from '../../shared/types';
 
 declare const __FIREBASE_CONFIG__: Record<string, string>;
@@ -11,8 +11,6 @@ declare const __APPCHECK_DEBUG_TOKEN__: string;
 // ponytail: model names are constants; move to Remote Config when we need to switch without a redeploy
 const CLOUD_JUDGE_MODEL = 'gemini-3.5-flash-lite';
 const CLOUD_PROFILE_MODEL = 'gemini-3.5-flash-lite';
-// Free-tier limits are per model, so a 429 on the main model switches to a second one instead of waiting.
-const CLOUD_FALLBACK_MODEL = 'gemini-3.8-flash';
 
 const app = initializeApp(__FIREBASE_CONFIG__);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -26,11 +24,6 @@ initializeAppCheck(app, {
   isTokenAutoRefreshEnabled: true,
 });
 const ai = getAI(app, { backend: new GoogleAIBackend() });
-type Twin = [GenerativeModel, GenerativeModel];
-const twin = (params: HybridParams): Twin => [
-  getGenerativeModel(ai, params),
-  getGenerativeModel(ai, { ...params, inCloudParams: { ...params.inCloudParams!, model: CLOUD_FALLBACK_MODEL } }),
-];
 
 const english = [{ type: 'text' as const, languages: ['en'] }];
 
@@ -63,7 +56,7 @@ const profileSchema = {
 };
 
 /** High-volume, private: runs on Gemini Nano when Chrome has it, otherwise falls back to the cloud. */
-export const judgeModel = twin({
+export const judgeModel = getGenerativeModel(ai, {
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
@@ -82,7 +75,7 @@ const imageSchema = {
 };
 
 /** Thumbnails: same hybrid split, with image input (Gemini Nano reads JPEG/PNG on-device). */
-const imageJudgeModel = twin({
+const imageJudgeModel = getGenerativeModel(ai, {
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: [...english, { type: 'image' }], expectedOutputs: english },
@@ -95,13 +88,13 @@ const imageJudgeModel = twin({
 });
 
 /** Generative, long input: the spoiler-free recap is written in the cloud. */
-const recapModel = twin({
+const recapModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: { model: CLOUD_PROFILE_MODEL, generationConfig: { temperature: 0.4 } },
 });
 
 /** Rare, needs world knowledge + long context: always the cloud. Called once per show/progress. */
-const profileModel = twin({
+const profileModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
     model: CLOUD_PROFILE_MODEL,
@@ -110,17 +103,15 @@ const profileModel = twin({
 });
 
 /** The free tier answers 500/503 under load ("high demand", "deadline expired") and 429 at 15 requests/min/model. */
-async function generate([main, fallback]: Twin, prompt: string | (string | Part)[]) {
-  let model = main;
+async function generate(model: GenerativeModel, prompt: string | (string | Part)[]) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await model.generateContent(prompt);
     } catch (e) {
       const msg = String((e as Error)?.message);
-      const limited = /\[429 /.test(msg);
-      if (limited && model === main) { model = fallback; continue; } // other model, own quota: no wait
-      if (!(limited || /\[50[03] |high demand|Deadline expired/.test(msg)) || attempt >= 4) throw e;
-      // 429 says how long to wait.
+      const transient = /\[50[03] |high demand|Deadline expired|\[429 /.test(msg);
+      if (!transient || attempt >= 3) throw e;
+      // 429 says how long to wait. (A second model as fallback was tried: under free-tier load it was slower than waiting.)
       const hinted = Number(msg.match(/retry in ([\d.]+)s/)?.[1]);
       await new Promise((ok) => setTimeout(ok, hinted ? Math.min(hinted, 35) * 1000 : 1500 * 2 ** attempt));
     }
@@ -227,6 +218,33 @@ Answer with one verdict per item: i (item number), spoiler (true/false), why (ma
   };
 }
 
+const identifySchema = {
+  type: 'object',
+  properties: { show: { type: 'string' }, season: { type: 'integer' }, episode: { type: 'integer' } },
+  required: ['show', 'season', 'episode'],
+};
+
+/** "What are you watching?": reads one page title. Private (it's your viewing), so on-device first. */
+const identifyModel = getGenerativeModel(ai, {
+  mode: InferenceMode.PREFER_ON_DEVICE,
+  onDeviceParams: {
+    createOptions: { expectedInputs: english, expectedOutputs: english },
+    promptOptions: { responseConstraint: identifySchema },
+  },
+  inCloudParams: {
+    model: CLOUD_JUDGE_MODEL,
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: identifySchema, temperature: 0 },
+  },
+});
+
+export async function identify(text: string) {
+  const prompt = `This is the title of a web page or video someone has open: "${text.replace(/\s+/g, ' ').slice(0, 200)}"
+Which TV series episode is it about? Return JSON: show (the series name only, as fans write it, without season/episode, channel or words like "reaction" or "review"; "" if it is not about an episode of a TV series), season and episode (numbers, 0 if unknown).`;
+  const res = await generate(identifyModel, prompt);
+  const v = JSON.parse(res.response.text()) as { show: string; season: number; episode: number };
+  return { ...v, source: (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud' };
+}
+
 /** Status only (no inference): does this browser have the on-device model (optionally with image input)? */
 export async function onDeviceStatus(withImage = false): Promise<string> {
   const LM = (self as any).LanguageModel;
@@ -241,5 +259,5 @@ export async function onDeviceStatus(withImage = false): Promise<string> {
 
 /** Must be called from a user gesture: starts the ~4 GB Gemini Nano download if needed. */
 export function enableOnDevice(onProgress: (p: number) => void) {
-  return judgeModel[0].initializeDeviceModel(onProgress);
+  return judgeModel.initializeDeviceModel(onProgress);
 }
