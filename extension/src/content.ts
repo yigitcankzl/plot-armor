@@ -1,6 +1,7 @@
 // Content script: finds feed items, clears unrelated ones locally, sends related ones to the engine in batches,
 // checks thumbnails of items whose text looked safe, puts a notice card over spoilers, and shows a live panel.
 import { compileTerms, mentions } from '../../shared/prefilter';
+import { episodeHint } from '../../shared/episodes';
 import type { FeedItem, Shield, Stats } from '../../shared/types';
 import { panel } from './panel';
 
@@ -100,6 +101,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
     line('pa-src', {
       on_device: 'Checked on this device',
       in_cloud: 'Checked in the cloud',
+      rule: 'Names an episode after yours',
       consent: 'Not checked: no on-device AI here. Allow cloud checks in the extension menu',
     }[j.source] ?? 'Could not check, hidden to be safe');
   }
@@ -140,8 +142,17 @@ function scan() {
       mark(el, cached.spoiler ? 'spoiler' : 'safe', a, cached);
       continue;
     }
+    // "S2E7" / "2x07" past the viewer's episode needs no model; an already-watched marker is a hint for the judge.
+    const hint = a.shield.kind === 'match' ? null : episodeHint(text, a.shield.season, a.shield.episode);
+    if (hint === 'after') {
+      const j: Judged = { spoiler: true, source: 'rule', by: 'text' };
+      verdicts.set(key, j);
+      mark(el, 'spoiler', a, j);
+      stats({ hidden: 1 });
+      continue;
+    }
     mark(el, 'pending', a);
-    queue.push({ el, item: { key, text }, a, rest, thumb: el.querySelector<HTMLImageElement>(THUMBS)?.src || undefined });
+    queue.push({ el, item: { key, text: hint === 'before' ? `${text} [episode already watched]` : text }, a, rest, thumb: el.querySelector<HTMLImageElement>(THUMBS)?.src || undefined });
   }
   if (cleared) {
     stats({ clearedLocally: cleared });

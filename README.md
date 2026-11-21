@@ -40,7 +40,18 @@ Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); tr
 The extension's offscreen document embeds our hosted engine page in an iframe (`allow="language-model"`), because App Check's reCAPTCHA provider needs a normal web origin — the same offscreen + iframe pattern Firebase documents for [Auth in Chrome extensions](https://firebase.google.com/docs/auth/web/chrome-extension). All decision logic (what to scan, when to blur) stays in the extension package. Text checks fail closed (an unchecked item stays hidden); a thumbnail that can't be read falls back to the text verdict.
 
 ## Results (eval page, cloud judge)
-`eval.html` runs labeled feeds through the real pipeline and through a keyword blocker set up the way a typical user would (case-insensitive "contains" on the title and main names).
+`eval.html` runs labeled feeds through the real pipeline (name filter → episode markers → judge) and through a keyword blocker set up the way a typical user would (case-insensitive "contains" on the title and main names).
+
+**Held-out set: 141 real YouTube titles** from 8 Severance searches (collected Nov 21, 2026), labelled by hand from Wikipedia's episode summaries *before* running the model, for a viewer at S2E4. 43 ambiguous titles (whole-season reviews, fan edits) are left out of the score.
+
+| Real YouTube titles (57 spoilers, 41 safe) | Spoilers caught | Safe items wrongly hidden |
+|---|---|---|
+| Spoiler Shield, 3 runs | **50–55 / 57 (88–96%)** | **0–1 / 41 (0–2%)** |
+| Keyword blocker | 57 / 57 | 41 / 41 — every title says "Severance", so it hides the whole feed |
+
+Typical misses are scene titles that never say which episode they are from ("Irving & Burt Finally Share Dinner"). Titles with explicit markers ("S2E5", "2x07") are decided by a rule, no model.
+
+Hand-written sets (titles we wrote to cover tricky cases):
 
 | Test set | Spoilers caught | Safe items wrongly hidden |
 |---|---|---|
@@ -49,7 +60,7 @@ The extension's offscreen document embeds our hosted engine page in an iframe (`
 | Hollow Tide, fictional, watched to S1E4 (24 items) — Spoiler Shield | **8 / 9** | **0 / 15** |
 | Hollow Tide — keyword blocker | 6 / 9 | 8 / 15 |
 
-Same results in three runs (Nov 18, 2026). Honest limits: both sets were written and labelled by us (Hollow Tide is fictional on purpose; the Severance titles were written from Wikipedia's episode summaries), the one Hollow Tide miss is a post that never names the show, and these numbers come from the cloud fallback (`gemini-3.5-flash-lite`) — the on-device run is still to be measured.
+Hand-written sets: three runs on Nov 18 and one on Nov 21 (with the episode-marker rule) gave the same Severance score; on Nov 21 Hollow Tide hid one more safe item (8/9 caught, 1/15 hidden). Honest limits: both hand-written sets were written and labelled by us (Hollow Tide is fictional on purpose; the Severance titles were written from Wikipedia's episode summaries), the one Hollow Tide miss is a post that never names the show, and these numbers come from the cloud fallback (`gemini-3.5-flash-lite`) — the on-device run is still to be measured.
 
 ![Recap](assets/recap.png)
 

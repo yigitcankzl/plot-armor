@@ -6,7 +6,7 @@
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "serve": "python3 -m http.server 5050 -d web/public",
-    "test": "node shared/prefilter.ts",
+    "test": "node shared/prefilter.ts && node shared/episodes.ts",
     "build:prod": "ENGINE_ORIGIN=https://buildhybrid-spoiler.web.app node build.mjs",
     "deploy": "npm run build:prod && npx -y firebase-tools@latest deploy --only hosting --project buildhybrid-spoiler"
   },

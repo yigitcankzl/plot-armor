@@ -98,7 +98,7 @@ const profileModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
     model: CLOUD_PROFILE_MODEL,
-    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: profileSchema, temperature: 0.2 },
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: profileSchema, temperature: 0 },
   },
 });
 

@@ -2,7 +2,9 @@
 // and through a keyword blocker set up the way a typical user would.
 import { DEMO_BOUNDARY, DEMO_EPISODES, DEMO_FEED, DEMO_TITLE } from '../../shared/demo-show';
 import { SEV_FEED, SEV_SHIELD } from '../../shared/eval-severance';
+import { SEV_REAL } from '../../shared/eval-severance-real';
 import { compileTerms, mentions } from '../../shared/prefilter';
+import { episodeHint } from '../../shared/episodes';
 import type { SpoilerProfile } from '../../shared/types';
 import { buildProfile, judge } from './ai';
 import { profileFor } from './profile';
@@ -10,9 +12,10 @@ import { profileFor } from './profile';
 type Feed = { title: string; channel: string; spoiler: boolean }[];
 const n = (l: string) => +l.match(/E(\d+)/)![1];
 
-const SETS: Record<string, { feed: Feed; keywords: string[]; profile: () => Promise<SpoilerProfile> }> = {
+const SETS: Record<string, { feed: Feed; keywords: string[]; at: { season: number; episode: number }; profile: () => Promise<SpoilerProfile> }> = {
   'hollow-tide': {
     feed: DEMO_FEED,
+    at: DEMO_BOUNDARY,
     keywords: [DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay'],
     profile: () => buildProfile({
       title: DEMO_TITLE,
@@ -21,8 +24,16 @@ const SETS: Record<string, { feed: Feed; keywords: string[]; profile: () => Prom
       unseen: DEMO_EPISODES.filter((l) => n(l) > DEMO_BOUNDARY.episode),
     }, 'provided'),
   },
+  'severance-real': {
+    // Real YouTube titles, labelled before running; ambiguous ones are left out of the score.
+    feed: SEV_REAL.filter((r) => r.label !== 'A').map((r) => ({ title: r.title, channel: r.channel, spoiler: r.label === 'S' })),
+    at: SEV_SHIELD,
+    keywords: ['Severance', 'Lumon', 'Helly', 'Gemma', 'Mark Scout', 'Irving', 'Dylan', 'Cobel'],
+    profile: () => profileFor({ id: 'eval', active: true, ...SEV_SHIELD }),
+  },
   severance: {
     feed: SEV_FEED,
+    at: SEV_SHIELD,
     keywords: ['Severance', 'Lumon', 'Helly', 'Gemma', 'Mark Scout', 'Irving', 'Dylan', 'Cobel'],
     profile: () => profileFor({ id: 'eval', active: true, ...SEV_SHIELD }),
   },
@@ -55,10 +66,18 @@ async function run(setName: string) {
   log(`profile (${profile.source}): ${profile.terms.length} terms, ${profile.spoilers.length} spoiler facts · ${Math.round(performance.now() - t0)} ms, 1 cloud call`);
 
   const re = compileTerms([profile.show, ...profile.terms]);
-  const related = texts.map((t, i) => ({ key: String(i), text: t })).filter((it) => mentions(re, it.text));
-  log(`prefilter: ${texts.length - related.length} cleared locally, ${related.length} sent to the judge`);
-
   const predicted = texts.map(() => false);
+  // Same steps as the extension (content.ts): name filter, then explicit episode markers, then the judge.
+  const related: { key: string; text: string }[] = [];
+  let byRule = 0;
+  texts.forEach((t, i) => {
+    if (!mentions(re, t)) return;
+    const hint = episodeHint(t, set.at.season, set.at.episode);
+    if (hint === 'after') return ((predicted[i] = true), byRule++);
+    related.push({ key: String(i), text: hint === 'before' ? `${t} [episode already watched]` : t });
+  });
+  log(`prefilter: ${texts.length - related.length - byRule} cleared locally, ${byRule} hidden by episode marker, ${related.length} sent to the judge`);
+
   const sources = new Set<string>();
   const t1 = performance.now();
   for (let i = 0; i < related.length; i += 12) {
