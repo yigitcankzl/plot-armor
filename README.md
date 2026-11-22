@@ -1,6 +1,6 @@
 # Plot Armor
 
-**Hides TV and sports spoilers by meaning, not keywords — on YouTube (Reddit and X: experimental).** You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then every related post and thumbnail you scroll past is judged by Gemini Nano on your own computer when Chrome has it, or by Gemini in the cloud with your consent when it doesn't. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
+**Hides TV and sports spoilers by meaning, not keywords — on YouTube, Reddit and X.** (Verified live on YouTube and on Reddit/X search results; other Reddit/X pages are less tested.) You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then every related post and thumbnail you scroll past is judged by Gemini Nano on your own computer when Chrome has it, or by Gemini in the cloud with your consent when it doesn't. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
 
 ![Demo feed with spoilers hidden](assets/feed.png)
 
