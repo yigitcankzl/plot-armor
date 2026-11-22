@@ -3,7 +3,7 @@
 html.ss-on :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-reel-item-renderer,
   ytd-grid-video-renderer, ytd-playlist-renderer, yt-lockup-view-model, ytm-shorts-lockup-view-model, ytd-comment-view-model,
   article:has(> shreddit-post), shreddit-post, shreddit-comment > div[slot="comment"], reddit-pdp-right-rail-post,
-  search-telemetry-tracker[view-events="search/view/post"], search-telemetry-tracker[view-events="search/view/comment"],
+  search-telemetry-tracker[view-events="search/view/post"], search-telemetry-tracker[view-events="search/view/comment"], .search-answers-preview-section,
   .thing.link, .search-result-link, .thing.comment > .entry,
   article[data-testid="tweet"], article[data-testid="notification"], [data-testid="trend"], [data-testid^="news_sidebar_article_"],
   [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > :not(.pa-ov) {

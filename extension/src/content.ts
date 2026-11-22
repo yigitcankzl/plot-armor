@@ -14,6 +14,7 @@ const ITEMS = [
   // New Reddit: feed posts are wrapped in <article>; comments must not be shreddit-comment itself (replies nest inside)
   'article:has(> shreddit-post)', 'shreddit-post', 'shreddit-comment > div[slot="comment"]', 'reddit-pdp-right-rail-post',
   'search-telemetry-tracker[view-events="search/view/post"]', 'search-telemetry-tracker[view-events="search/view/comment"]',
+  '.search-answers-preview-section', // the AI answer summary on top of search results (seen live 2026-11-23)
   // Old Reddit
   '.thing.link', '.search-result-link', '.thing.comment > .entry',
   // X (signed in)
