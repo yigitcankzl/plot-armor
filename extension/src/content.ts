@@ -125,6 +125,10 @@ function scan() {
   }
   if (loaded) watching();
   if (!active.length) return;
+  // A page about your show (a hashtag search, a fan forum, a search for the show): its posts are about the show
+  // even when they never name it ("so the doctor was behind everything??"), so they go to the judge too.
+  const topic = `${document.title} ${document.querySelector('h1')?.textContent ?? ''}`;
+  const onTopic = active.filter((x) => mentions(x.re, topic));
   let cleared = 0;
   for (const el of document.querySelectorAll<HTMLElement>(ITEMS)) {
     if (el.parentElement?.closest(ITEMS)) continue; // handled by its outermost item
@@ -135,7 +139,8 @@ function scan() {
     el.dataset.ssText = h;
     const key = el.querySelector('a[href]')?.getAttribute('href') || h;
     el.dataset.ssKey = key;
-    const [a, ...rest] = active.filter((x) => mentions(x.re, text));
+    const named = active.filter((x) => mentions(x.re, text));
+    const [a, ...rest] = named.length ? named : onTopic;
     if (!a || allowed.has(key)) {
       mark(el, 'safe');
       cleared++;

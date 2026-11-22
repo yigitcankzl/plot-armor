@@ -16,10 +16,25 @@ progress { width: 100%; margin-top: 12px; }
 img.thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; object-fit: cover; }
 .post { display: flex; gap: 8px; margin-top: 18px; }
 .post input { flex: 1; background: #181b22; border: 1px solid #2a2f3a; color: inherit; border-radius: 8px; padding: 10px 12px; font: inherit; }
-.kw-hidden .thumb, .kw-hidden .meta { filter: blur(14px) grayscale(.6); }
+.kw-hidden > * { filter: blur(14px) grayscale(.6); }
 .kw-hidden { position: relative; }
 .kw-hidden::after { content: "Blocked by keyword"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; }
 
 .player .screen { aspect-ratio: 16/9; max-height: 360px; border-radius: 14px; background: linear-gradient(135deg, #1d3b5b, #0b1520); display: grid; place-items: center; margin-bottom: 14px; }
 .player .screen span { font-size: 64px; color: rgba(255,255,255,.75); }
 .player h2 { margin: 0 0 6px; }
+
+.tabs { display: flex; gap: 6px; margin: 22px 0 4px; border-bottom: 1px solid #232835; }
+.tabs button { background: none; color: var(--muted); border-radius: 0; padding: 10px 16px; border-bottom: 2px solid transparent; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+.posts, .forum { max-width: 640px; margin-top: 12px; }
+.tweet { display: flex; gap: 12px; padding: 14px 4px; border-bottom: 1px solid #232835; color: inherit; text-decoration: none; }
+.avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #0b0d12; }
+.tweet .who { font-size: 14px; } .tweet .who span { color: var(--muted); font-weight: 400; }
+.tweet .text { margin: 2px 0 6px; } .tweet img { width: 100%; max-width: 420px; border-radius: 12px; display: block; margin-bottom: 6px; }
+.tweet .acts { color: var(--muted); font-size: 13px; display: flex; gap: 28px; }
+.thread { background: var(--card); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+.thread h2 { margin: 0 0 4px; font-size: 19px; }
+.comment { padding: 10px 0 10px 14px; border-left: 2px solid #2a2f3a; margin: 8px 0 0 6px; }
+.comment b { font-size: 13px; } .comment b span { color: var(--muted); font-weight: 400; }
+.comment p { margin: 3px 0 0; }

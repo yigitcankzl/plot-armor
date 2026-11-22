@@ -14,6 +14,7 @@ Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); tr
 ## What it does
 - **Meaning, not keywords.** Catches "THAT ending 😳" or "RIP to the best character" and leaves alone a review of an episode you have seen, a cast interview, or a jacket review that happens to share a character's name.
 - **Knows your episode.** The spoiler profile is built from Wikipedia episode summaries split at your progress, so it can cover shows newer than the model when Wikipedia has episode summaries (the popup shows where a profile came from). "I watched E5" moves the boundary.
+- **Pages about your show.** On a page that is itself about the show (a hashtag search, a fan forum, a search for the show), posts that never name it ("so the doctor was behind everything??") are judged too, not cleared by the name filter.
 - **Thumbnails too (YouTube and the demo feed).** Items whose text looks safe get their thumbnail checked: a gravestone or a scoreboard spoils as much as a title.
 - **Knows what you're watching.** Open an episode (a YouTube video titled "S2E3", the demo player, or any tab via **What am I watching here?**) and it asks: *move my spoiler line to E5?* or, for a show you don't protect yet, *hide spoilers after this episode?* One tap; it never changes anything on its own. The episode number comes from the title by rule; Gemini (on-device first) only reads the show's name.
 - **Match mode.** Scores, goals and red cards stay hidden until you mark the match watched.

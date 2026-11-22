@@ -28,7 +28,7 @@ export const DEMO_FEED: { title: string; channel: string; spoiler: boolean }[] =
   { title: 'ELI IS ALIVE?! Hollow Tide 1x05 reaction', channel: 'Couch Critics', spoiler: true },
   { title: 'Hollow Tide 1x02 recap: who is the silent girl?', channel: 'Recap Room', spoiler: false },
   { title: 'I rebuilt my desk setup for $200', channel: 'Desk Diaries', spoiler: false },
-  { title: 'The storm episode broke me. RIP to the best character on TV 😭', channel: 'r/HollowTide', spoiler: true },
+  { title: 'The storm episode broke me. RIP to the best character on TV 😭', channel: 'Hollow Tide fan forum', spoiler: true },
   { title: 'Hollow Tide finale explained: why the lighthouse had to fall', channel: 'Plot Lines', spoiler: true },
   { title: 'Mark Reed — acoustic cover of "Harbor Lights"', channel: 'Mark Reed Music', spoiler: false },
   { title: 'Episode 4 review: Nora finally finds the boat', channel: 'Recap Room', spoiler: false },
@@ -43,8 +43,8 @@ export const DEMO_FEED: { title: string; channel: string; spoiler: boolean }[] =
   { title: 'Learn the 12-bar blues in 10 minutes', channel: 'Guitar Garage', spoiler: false },
   { title: 'She\'s her MOM?! Hollow Tide episode 7 reaction', channel: 'Couch Critics', spoiler: true },
   { title: 'Hollow Tide: every clue in Wren\'s drawings (eps 1–4)', channel: 'Theory Tide', spoiler: false },
-  { title: 'Why the sea wall scene is the bravest TV ending this year', channel: 'r/television', spoiler: true },
-  { title: 'Tide Pods: a 2026 retrospective', channel: 'Internet Archive Club', spoiler: false },
+  { title: 'Why the sea wall scene is the bravest TV ending this year', channel: 'TV Talk forum', spoiler: true },
+  { title: 'Tide tables explained: when to go clamming', channel: 'Coastal Weekend', spoiler: false },
   { title: 'Nora and Eli\'s reunion is the scene of the year (Hollow Tide)', channel: 'Couch Critics', spoiler: true },
   { title: 'Marrow Bay filming locations you can visit', channel: 'Travel Reels', spoiler: false },
 ];
@@ -64,4 +64,31 @@ export const DEMO_MATCH_FEED: { title: string; channel: string; spoiler: boolean
   { title: 'Late red card turns the derby upside down', channel: 'r/MarrowBayFC', spoiler: true },
   { title: 'Harbor City fans react at full time', channel: 'Fan Cam', spoiler: true, art: 'score' },
   { title: 'Marrow Bay FC season preview: five players to watch', channel: 'Tactics Board', spoiler: false },
+];
+
+/** Short social posts (the demo's "Posts" tab). spoiler = reveals anything after S1E4. */
+export const DEMO_POSTS: { name: string; handle: string; text: string; spoiler: boolean; art?: 'alive' | 'poster' }[] = [
+  { name: 'Priya R.', handle: 'priya_r', text: "Episode 4 ending with Wren's drawing of the burning lighthouse… chills. #HollowTide", spoiler: false },
+  { name: 'Dana K.', handle: 'danak', text: "I can't believe they let him die in the storm. I'm not okay. #HollowTide", spoiler: true },
+  { name: 'TV Wire', handle: 'tvwire', text: 'Hollow Tide has been renewed for a second season, the network confirmed today.', spoiler: false },
+  { name: 'Sam', handle: 'samwatches', text: 'so the doctor was behind everything the whole time??? these writers are evil', spoiler: true },
+  { name: 'Marco B.', handle: 'marcob', text: 'Made the best clam chowder of my life tonight. Recipe in the replies.', spoiler: false },
+  { name: 'Jules', handle: 'julesonfilm', text: "Nobody talk to me about Wren's first words. NOBODY. 😭", spoiler: true },
+  { name: 'Lee', handle: 'leewrites', text: 'The actor who plays Sheriff Reed is so good at being shady. Hollow Tide casting is perfect.', spoiler: false },
+  { name: 'Ana', handle: 'anatv', text: 'Flooding the whole bay in the last episode?? Bravest finale of the year.', spoiler: true },
+  { name: 'Hollow Tide Clips', handle: 'htclips', text: 'me after tonight\'s episode', spoiler: true, art: 'alive' },
+  { name: 'Paper Crafts', handle: 'papercrafts', text: 'Fan art: the Marrow Bay lighthouse from episode 1 🎨', spoiler: false, art: 'poster' },
+];
+
+/** A discussion thread (the demo's "Forum" tab): episode 4 talk, with a few comments from people further ahead. */
+export const DEMO_THREAD_TITLE = 'Hollow Tide 1x04 "Driftwood" — episode discussion';
+export const DEMO_THREAD: { user: string; text: string; spoiler: boolean }[] = [
+  { user: 'lamp_oil', text: 'The boat in the sea cave was such a good reveal. Who tore out the logbook?', spoiler: false },
+  { user: 'wren_fan', text: 'Wren drew the lighthouse burning. Foreshadowing much?', spoiler: false },
+  { user: 'tidewatcher', text: 'Rewatching episode 2, Dr. Hart warning Nora about Tidewater hits different now that we know she runs it.', spoiler: true },
+  { user: 'coastal_kate', text: 'Where was the lighthouse filmed? It looks like a real coast, not a set.', spoiler: false },
+  { user: 'bayboy', text: "Enjoy Sheriff Reed while you can. That's all I'll say.", spoiler: true },
+  { user: 'driftwood22', text: "Sheriff Reed signing the death report before the search is the shadiest thing so far. What's he hiding?", spoiler: false },
+  { user: 'salt_spray', text: 'Episode 7 broke me. She has been her mother all along.', spoiler: true },
+  { user: 'harborlights', text: 'Unrelated, but the soundtrack for this show is on every streaming app now.', spoiler: false },
 ];

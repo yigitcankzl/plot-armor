@@ -1,5 +1,5 @@
 // Demo feed page: a video-site-like grid for a fictional show and a fictional match, so judges can test without accounts.
-import { DEMO_EPISODES, DEMO_FEED, DEMO_MATCH_FEED, DEMO_THUMB_FEED, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_EPISODES, DEMO_FEED, DEMO_MATCH_FEED, DEMO_POSTS, DEMO_THREAD, DEMO_THREAD_TITLE, DEMO_THUMB_FEED, DEMO_TITLE } from '../../shared/demo-show';
 
 const keywordMode = new URLSearchParams(location.search).get('mode') === 'keyword';
 if (keywordMode) document.documentElement.dataset.ssOff = ''; // keep the extension off this comparison view
@@ -63,26 +63,80 @@ show.splice(13, 0, DEMO_THUMB_FEED[2]);
 document.getElementById('feed')!.append(...show.map(card));
 document.getElementById('match')!.append(...DEMO_MATCH_FEED.map((v, i) => card(v, 100 + i)));
 
-// "Write your own post": typed live, so anyone can check the judgement isn't scripted.
+// Posts tab: short social posts. Forum tab: one episode-discussion thread. Rendered on first open, so the
+// extension sees them arrive (it skips items while they are invisible).
+const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+function tweet(p: { name: string; handle: string; text: string; art?: string }, i: number) {
+  const a = document.createElement('a');
+  a.href = `#post-${i}`;
+  a.className = 'tweet';
+  a.dataset.ssItem = '';
+  a.innerHTML = `<div class="avatar" style="background:hsl(${hue(p.handle)} 60% 70%)"></div><div><div class="who"><b></b> <span></span></div><div class="text"></div>${p.art ? '<img data-ss-thumb alt="">' : ''}<div class="acts"><span>💬 ${(i * 7) % 40 + 2}</span><span>🔁 ${(i * 13) % 90 + 5}</span><span>♥ ${(i * 31) % 900 + 20}</span></div></div>`;
+  a.querySelector('.avatar')!.textContent = initials(p.name);
+  a.querySelector('.who b')!.textContent = p.name;
+  a.querySelector('.who span')!.textContent = `@${p.handle} · ${(i % 9) + 1}h`;
+  a.querySelector('.text')!.textContent = p.text;
+  if (p.art) a.querySelector('img')!.src = art(p.art);
+  return a;
+}
+function comment(c: { user: string; text: string }, i: number) {
+  const d = document.createElement('div');
+  d.className = 'comment';
+  d.dataset.ssItem = '';
+  d.innerHTML = '<b></b><p></p>';
+  d.querySelector('b')!.innerHTML = `<span></span>`;
+  d.querySelector('b')!.prepend(c.user);
+  d.querySelector('b span')!.textContent = ` · ${(i % 5) + 1}h · ${(i * 17) % 300 + 4} points`;
+  d.querySelector('p')!.textContent = c.text;
+  return d;
+}
+const rendered = new Set<string>(['videos']);
+function openTab(tab: string) {
+  for (const b of document.querySelectorAll<HTMLElement>('.tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
+  for (const t of ['videos', 'posts', 'forum']) document.getElementById(t)!.hidden = t !== tab;
+  // Like a hashtag page or a fan forum: the page itself is about the show.
+  document.querySelector('main > h1')!.textContent = { videos: 'Demo feed', posts: '#HollowTide', forum: 'Hollow Tide fan forum' }[tab]!;
+  if (rendered.has(tab)) return;
+  rendered.add(tab);
+  if (tab === 'posts') document.getElementById('posts')!.append(...DEMO_POSTS.map(tweet));
+  if (tab === 'forum') {
+    const th = document.createElement('div');
+    th.className = 'thread';
+    th.innerHTML = '<h2></h2><p class="muted">Hollow Tide fan forum · 312 comments</p>';
+    th.querySelector('h2')!.textContent = DEMO_THREAD_TITLE;
+    document.getElementById('forum')!.append(th, ...DEMO_THREAD.map(comment));
+  }
+  if (keywordMode) keywordHide();
+}
+for (const b of document.querySelectorAll<HTMLElement>('.tabs button')) b.onclick = () => openTab(b.dataset.tab!);
+
+// "Write your own post": typed live, so anyone can check the judgement isn't scripted. Lands in the open tab.
 document.getElementById('post')!.addEventListener('submit', (e) => {
   e.preventDefault();
   const input = document.getElementById('post-text') as HTMLInputElement;
-  const title = input.value.trim();
-  if (!title) return;
-  document.getElementById('feed')!.prepend(card({ title, channel: 'You' }, Date.now() % 1000));
+  const text = input.value.trim();
+  if (!text) return;
+  const tab = document.querySelector<HTMLElement>('.tabs button.on')?.dataset.tab ?? 'videos';
+  const n = Date.now() % 1000;
+  if (tab === 'posts') document.getElementById('posts')!.prepend(tweet({ name: 'You', handle: 'you', text }, n));
+  else if (tab === 'forum') document.querySelector('#forum .thread')!.after(comment({ user: 'you', text }, n));
+  else document.getElementById('feed')!.prepend(card({ title: text, channel: 'You' }, n));
   input.value = '';
 });
 
 // ?mode=keyword: what a typical keyword blocker does to the same feed (for side-by-side comparison).
 // The extension stays out of this page (html[data-ss-off]).
+const keywords = [DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay'].map((k) => k.toLowerCase());
+function keywordHide() {
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ss-item]')) {
+    if (keywords.some((k) => el.textContent!.toLowerCase().includes(k))) el.classList.add('kw-hidden');
+  }
+}
 if (keywordMode) {
-  const keywords = [DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay'].map((k) => k.toLowerCase());
   const note = document.getElementById('mode-note')!;
   note.hidden = false;
   note.textContent = `Keyword blocker mode: hides anything containing ${keywords.map((k) => `"${k}"`).join(', ')}.`;
-  for (const el of document.querySelectorAll<HTMLElement>('[data-ss-item]')) {
-    if (keywords.some((k) => el.innerText.toLowerCase().includes(k))) el.classList.add('kw-hidden');
-  }
+  keywordHide();
 }
 
 // ?watch=5: a "player" for one episode of the demo show, with the feed underneath as "up next".
@@ -95,3 +149,6 @@ if (ep) {
   document.querySelector('main > h1')!.textContent = 'Now playing';
   document.querySelector('main > p.muted')!.remove();
 }
+
+const startTab = new URLSearchParams(location.search).get('tab'); // ?tab=posts / ?tab=forum
+if (startTab && !ep) openTab(startTab);
