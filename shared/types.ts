@@ -20,6 +20,7 @@ export interface SpoilerProfile {
   seen_summary: string; // what the viewer already knows
   spoilers: string[]; // facts the viewer must not learn yet
   source: 'wikipedia' | 'provided' | 'model-knowledge';
+  saved?: boolean; // demo only: a stored profile, because the live build failed
 }
 
 export interface FeedItem {

@@ -4,100 +4,84 @@ import { DEMO_EPISODES, DEMO_FEED, DEMO_MATCH_FEED, DEMO_POSTS, DEMO_THREAD, DEM
 const keywordMode = new URLSearchParams(location.search).get('mode') === 'keyword';
 if (keywordMode) document.documentElement.dataset.ssOff = ''; // keep the extension off this comparison view
 
+const watch = Number(new URLSearchParams(location.search).get('watch'));
+const ep = DEMO_EPISODES.find((l) => l.startsWith(`S1E${watch} `));
+
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
-/** Drawn thumbnails (data: URLs) so the on-device model has real pictures to read. */
-function art(kind: string): string {
-  const c = Object.assign(document.createElement('canvas'), { width: 480, height: 270 });
+const icon = (n: string) => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const initials = (n: string) => n.replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || n[0].toUpperCase();
+// Initials, durations and counts are drawn from data-attributes with CSS, so they never become part of an item's text.
+function avatar(name: string) {
+  const s = document.createElement('span');
+  s.className = 'av';
+  s.dataset.i = initials(name);
+  s.style.background = `hsl(${hue(name)} 42% 42%)`;
+  return s;
+}
+
+/** Thumbnails that carry the spoiler in the picture: a CC0 photo with drawn text, as data: URLs the engine can read. */
+const photo = (n: string) => new Promise<HTMLImageElement>((ok, no) => {
+  const im = new Image();
+  im.onload = () => ok(im);
+  im.onerror = no;
+  im.src = `img/demo/${n}.webp`;
+});
+async function drawArt(kind: string, bg: string): Promise<string> {
+  const c = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
   const g = c.getContext('2d')!;
-  const sky = g.createLinearGradient(0, 0, 0, 270);
-  const text = (t: string, x: number, y: number, size: number, color = '#fff') => {
-    g.font = `800 ${size}px system-ui, sans-serif`;
-    g.fillStyle = color;
+  g.drawImage(await photo(bg), 0, 0, 640, 360);
+  const text = (t: string, x: number, y: number, size: number, color = '#fff', stroke = '') => {
+    g.font = `800 ${size}px Inter, system-ui, sans-serif`;
     g.textAlign = 'center';
+    if (stroke) { g.lineWidth = size / 5; g.lineJoin = 'round'; g.strokeStyle = stroke; g.strokeText(t, x, y); }
+    g.fillStyle = color;
     g.fillText(t, x, y);
   };
   if (kind === 'grave') {
-    sky.addColorStop(0, '#2b3445'); sky.addColorStop(1, '#0f1218'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
-    g.fillStyle = '#1d2a1f'; g.fillRect(0, 210, 480, 60);
-    g.fillStyle = '#9aa1ab'; g.beginPath(); g.roundRect(170, 70, 140, 160, [70, 70, 6, 6]); g.fill();
-    text('R.I.P.', 240, 125, 30, '#3b3f47'); text('AMOS REED', 240, 160, 20, '#3b3f47'); text('SHERIFF', 240, 185, 15, '#3b3f47');
+    g.fillStyle = 'rgba(10,14,20,.35)'; g.fillRect(0, 0, 640, 360);
+    g.fillStyle = '#23302a'; g.beginPath(); g.ellipse(320, 372, 420, 80, 0, 0, 7); g.fill();
+    const st = g.createLinearGradient(230, 0, 410, 0);
+    st.addColorStop(0, '#b9bec6'); st.addColorStop(1, '#8c929b');
+    g.fillStyle = st; g.beginPath(); g.roundRect(225, 76, 190, 246, [95, 95, 6, 6]); g.fill();
+    text('R.I.P.', 320, 160, 40, '#343941'); text('AMOS REED', 320, 208, 28, '#343941'); text('SHERIFF', 320, 242, 20, '#343941');
   } else if (kind === 'alive') {
-    sky.addColorStop(0, '#5b1d1d'); sky.addColorStop(1, '#16090a'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
-    text('ELI IS ALIVE?!', 240, 150, 54, '#ffe14d');
+    text('ELI IS', 320, 168, 104, '#ffe14d', '#000'); text('ALIVE?!', 320, 282, 104, '#ffe14d', '#000');
   } else if (kind === 'poster') {
-    sky.addColorStop(0, '#1d3b5b'); sky.addColorStop(1, '#0b1520'); g.fillStyle = sky; g.fillRect(0, 0, 480, 270);
-    g.fillStyle = '#e8e2d0'; g.fillRect(222, 70, 36, 150); g.fillStyle = '#c0392b'; g.fillRect(222, 95, 36, 18); g.fillRect(222, 140, 36, 18);
-    g.fillStyle = '#ffe9a8'; g.fillRect(216, 52, 48, 20);
-    text('HOLLOW TIDE', 240, 255, 22);
+    text('HOLLOW TIDE', 320, 330, 44, '#fff', 'rgba(0,0,0,.45)');
   } else if (kind === 'score') {
-    g.fillStyle = '#0d2b18'; g.fillRect(0, 0, 480, 270);
-    g.fillStyle = '#111'; g.fillRect(70, 85, 340, 100);
-    text('MARROW BAY 3 – 1 HARBOR CITY', 240, 145, 24, '#fff');
-    text('FULL TIME', 240, 175, 16, '#ffd84d');
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, 640, 360);
+    g.fillStyle = '#0d1410'; g.beginPath(); g.roundRect(70, 96, 500, 168, 14); g.fill();
+    text('MARROW BAY   3 – 1   HARBOR CITY', 320, 180, 29); text('FULL TIME', 320, 226, 24, '#ffd84d');
   }
-  return c.toDataURL('image/png');
+  return c.toDataURL('image/jpeg', 0.88);
 }
+const ART: Record<string, string> = Object.fromEntries(await Promise.all(
+  Object.entries({ grave: 'fog', alive: 'alive', poster: 'poster', score: 'crowd' }).map(async ([k, bg]) => [k, await drawArt(k, bg)]),
+)); // ready before any card exists: the extension reads img.src when it first sees a card
 
-// Look-only thumbnails in the style of a video site (big words + emoji + duration). No data-ss-thumb:
-// the extension does not send these to the image check, so the demo stays inside the free tier.
-const COVERS: [string, string, string][] = [
-  ['Hollow Tide — Official', 'OFFICIAL TRAILER', '🌊'], ['15-minute', '15 MIN RAMEN', '🍜'], ['ELI IS ALIVE', 'NO WAY', '😱'],
-  ['Hollow Tide 1x02', 'EP 2 RECAP', '🔦'], ['I rebuilt my desk', '$200 DESK', '🖥️'], ['The storm episode', 'RIP', '😭'],
-  ['Hollow Tide finale', 'FINALE EXPLAINED', '🗼'], ['Mark Reed', 'HARBOR LIGHTS', '🎸'], ['Episode 4 review', 'EP 4 REVIEW', '⛵'],
-  ["Wren's first words", 'SHE SPOKE', '🤯'], ['Best budget running', 'TOP 5 SHOES', '👟'], ['Dr. Ilse Hart', 'THE VILLAIN', '🩺'],
-  ['How Hollow Tide built', 'REAL SET', '🏗️'], ['Nora Ephron', 'RANKED', '🎬'], ['Hollow Tide renewed', 'SEASON 2!', '🎉'],
-  ['The Tidewater Company', 'THEORY', '🏭'], ['Amos Reed actor', 'GOODBYE', '🎙️'], ['Learn the 12-bar', '12-BAR BLUES', '🎹'],
-  ["She's her MOM", 'HER MOM?!', '😳'], ["Hollow Tide: every clue", 'EVERY CLUE', '🖍️'], ['Why the sea wall', 'BRAVEST ENDING', '🌊'],
-  ['Tide tables', 'TIDE TABLES', '🦀'], ["Nora and Eli's reunion", 'REUNION', '🫂'], ['Marrow Bay filming', 'VISIT IT', '📍'],
-  ['Marrow Bay FC vs Harbor City: team news', 'TEAM NEWS', '📋'], ['Marrow Bay FC 3–1', 'ALL GOALS', '⚽'],
-  ['Late red card', 'RED CARD', '🟥'], ['Marrow Bay FC season preview', '5 TO WATCH', '🔭'],
+// Plain photo thumbnails carry no data-ss-thumb: nothing in them can spoil, so they need no image check.
+const PHOTOS: [string, string][] = [
+  ['Hollow Tide — Official', 'trailer'], ['15-minute', 'ramen'], ['ELI IS ALIVE', 'wave'], ['Hollow Tide 1x02', 'recap2'], ['I rebuilt my desk', 'desk'],
+  ['The storm episode', 'storm'], ['Hollow Tide finale', 'finale'], ['Mark Reed', 'cover'], ['Episode 4 review', 'boat'], ["Wren's first words", 'words'],
+  ['Best budget running', 'run'], ['Dr. Ilse Hart', 'corridor'], ['How Hollow Tide built', 'set'], ['Nora Ephron', 'cinema'], ['Hollow Tide renewed', 'renewed'],
+  ['The Tidewater Company', 'harbor'], ['Amos Reed actor', 'mic'], ['Learn the 12-bar', 'blues'], ["She's her MOM", 'mom'], ['Hollow Tide: every clue', 'clues'],
+  ['Why the sea wall', 'wave'], ['Tide tables', 'shell'], ["Nora and Eli's reunion", 'reunion'], ['Marrow Bay filming', 'village'],
+  ['Marrow Bay FC vs Harbor City: team', 'stadium'], ['Marrow Bay FC 3–1', 'lights'], ['Late red card', 'goal'], ['Marrow Bay FC season', 'seats'],
 ];
-function cover(title: string, i: number): string {
-  const [, words, emoji] = COVERS.find(([k]) => title.startsWith(k)) ?? ['', title.split(/\s+/).slice(0, 2).join(' ').toUpperCase(), '▶'];
-  const c = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
-  const g = c.getContext('2d')!;
-  const h = hue(title);
-  const bg = g.createLinearGradient(0, 0, 640, 360);
-  bg.addColorStop(0, `hsl(${h} 55% 42%)`);
-  bg.addColorStop(1, `hsl(${(h + 50) % 360} 60% 16%)`);
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 640, 360);
-  g.globalAlpha = 0.18; // soft light from one corner
-  g.fillStyle = '#fff';
-  g.beginPath(); g.arc(560, 40, 220, 0, Math.PI * 2); g.fill();
-  g.globalAlpha = 1;
-  g.font = '150px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-  g.textAlign = 'right'; g.textBaseline = 'middle';
-  g.fillText(emoji, 600, 170);
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.font = '900 64px system-ui, sans-serif';
-  g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.55)'; g.fillStyle = '#fff';
-  const ws = words.split(' ');
-  const cut = Math.ceil(ws.length / 2); // two balanced lines when it is long
-  const lines = words.length > 11 ? [ws.slice(0, cut).join(' '), ws.slice(cut).join(' ')] : [words];
-  lines.forEach((t, k) => { const y = 250 + k * 70 - (lines.length > 1 ? 70 : 0); g.strokeText(t, 34, y); g.fillText(t, 34, y); });
-  const dur = `${(i * 7) % 40 + 3}:${String((i * 23) % 60).padStart(2, '0')}`;
-  g.font = '600 26px system-ui, sans-serif';
-  const w = g.measureText(dur).width + 20;
-  g.fillStyle = 'rgba(0,0,0,.78)'; g.beginPath(); g.roundRect(640 - w - 14, 360 - 50, w, 36, 6); g.fill();
-  g.fillStyle = '#fff'; g.fillText(dur, 640 - w - 4, 360 - 23);
-  return c.toDataURL('image/jpeg', 0.86);
-}
 
 function card(v: { title: string; channel: string; art?: string }, i: number) {
   const a = document.createElement('a');
   a.href = `#video-${i}`;
   a.className = 'card';
   a.dataset.ssItem = '';
-  a.innerHTML = v.art ? '<img class="thumb" data-ss-thumb alt="">' : '<img class="thumb" alt="">';
-  a.querySelector('img')!.src = v.art ? art(v.art) : cover(v.title, i);
-  a.insertAdjacentHTML('beforeend', '<div class="meta"><span class="avatar"></span><div><h3></h3><p></p></div></div>');
-  const av = a.querySelector<HTMLElement>('.avatar')!;
-  av.textContent = v.channel.replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-  av.style.background = `hsl(${hue(v.channel)} 55% 62%)`;
+  a.innerHTML = `<span class="thumb"><img alt="" ${v.art ? 'data-ss-thumb' : 'loading="lazy"'}></span><div class="meta"><div><h3></h3><p></p></div></div>`;
+  a.querySelector<HTMLElement>('.thumb')!.dataset.d = `${(i * 7) % 24 + 3}:${String((i * 23) % 60).padStart(2, '0')}`;
+  a.querySelector('img')!.src = v.art ? ART[v.art] : `img/demo/${PHOTOS.find(([k]) => v.title.startsWith(k))?.[1] ?? 'misc'}.webp`;
+  a.querySelector('.meta')!.prepend(avatar(v.channel));
   a.querySelector('h3')!.textContent = v.title;
-  a.querySelector('p')!.textContent = `${v.channel} · ${(i * 37) % 900 + 12}K views · ${(i % 6) + 1} days ago`;
+  const days = (i * 5) % 6 + 1;
+  a.querySelector('p')!.textContent = v.channel === 'You' ? 'You · just now' : `${v.channel} · ${(i * 37) % 900 + 12}K views · ${days} ${days === 1 ? 'day' : 'days'} ago`;
   return a;
 }
 
@@ -109,46 +93,53 @@ show.splice(13, 0, DEMO_THUMB_FEED[2]);
 document.getElementById('feed')!.append(...show.map(card));
 document.getElementById('match')!.append(...DEMO_MATCH_FEED.map((v, i) => card(v, 100 + i)));
 
-// Posts tab: short social posts. Forum tab: one episode-discussion thread. Rendered on first open, so the
+// Posts: short social posts. Forum: one episode-discussion thread. Rendered on first open, so the
 // extension sees them arrive (it skips items while they are invisible).
-const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const count = (n: string, v: number) => `<span data-n="${v}">${icon(n)}</span>`;
 function tweet(p: { name: string; handle: string; text: string; art?: string }, i: number) {
   const a = document.createElement('a');
   a.href = `#post-${i}`;
   a.className = 'tweet';
   a.dataset.ssItem = '';
-  a.innerHTML = `<div class="avatar" style="background:hsl(${hue(p.handle)} 60% 70%)"></div><div><div class="who"><b></b> <span></span></div><div class="text"></div>${p.art ? '<img data-ss-thumb alt="">' : ''}<div class="acts"><span>💬 ${(i * 7) % 40 + 2}</span><span>🔁 ${(i * 13) % 90 + 5}</span><span>♥ ${(i * 31) % 900 + 20}</span></div></div>`;
-  a.querySelector('.avatar')!.textContent = initials(p.name);
+  a.innerHTML = `<div><div class="who"><b></b> <span></span></div><div class="text"></div>${p.art ? '<img data-ss-thumb alt="">' : ''}<div class="acts">${count('message-circle', (i * 7) % 40 + 2)}${count('repeat', (i * 13) % 90 + 5)}${count('heart', (i * 31) % 900 + 20)}${count('chart-bar', (i * 211) % 9000 + 800)}</div></div>`;
+  a.prepend(avatar(p.name));
   a.querySelector('.who b')!.textContent = p.name;
-  a.querySelector('.who span')!.textContent = `@${p.handle} · ${(i % 9) + 1}h`;
+  a.querySelector('.who span')!.textContent = `@${p.handle} · ${p.handle === 'you' ? 'now' : `${(i % 9) + 1}h`}`;
   a.querySelector('.text')!.textContent = p.text;
-  if (p.art) a.querySelector('img')!.src = art(p.art);
+  if (p.art) a.querySelector('img')!.src = ART[p.art];
   return a;
 }
 function comment(c: { user: string; text: string }, i: number) {
   const d = document.createElement('div');
   d.className = 'comment';
   d.dataset.ssItem = '';
-  d.innerHTML = '<b></b><p></p>';
-  d.querySelector('b')!.innerHTML = `<span></span>`;
-  d.querySelector('b')!.prepend(c.user);
-  d.querySelector('b span')!.textContent = ` · ${(i % 5) + 1}h · ${(i * 17) % 300 + 4} points`;
+  d.innerHTML = `<div><b></b><p></p><div class="acts">${count('arrow-big-up', (i * 17) % 300 + 4)}${count('message-circle', (i * 3) % 12)}</div></div>`;
+  d.prepend(avatar(c.user));
+  d.querySelector('b')!.append(c.user, Object.assign(document.createElement('span'), { textContent: ` · ${c.user === 'you' ? 'now' : `${(i % 5) + 1}h ago`}` }));
   d.querySelector('p')!.textContent = c.text;
   return d;
 }
+const HEAD: Record<string, [string, string]> = {
+  videos: ['Demo feed', 'Videos about a made-up show and a few other things. Anything past your spoiler line is hidden.'],
+  // Like a hashtag page or a fan forum: the page itself is about the show.
+  posts: ['#HollowTide', 'Short posts. Some of them never name the show, and spoil it anyway.'],
+  forum: ['Hollow Tide fan forum', 'An episode 4 thread. Some of the people in it have seen more.'],
+};
 const rendered = new Set<string>(['videos']);
 function openTab(tab: string) {
+  if (!HEAD[tab]) return;
   for (const b of document.querySelectorAll<HTMLElement>('.tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
   for (const t of ['videos', 'posts', 'forum']) document.getElementById(t)!.hidden = t !== tab;
-  // Like a hashtag page or a fan forum: the page itself is about the show.
-  document.querySelector('main > h1')!.textContent = { videos: 'Demo feed', posts: '#HollowTide', forum: 'Hollow Tide fan forum' }[tab]!;
+  document.getElementById('player')!.hidden = tab !== 'videos' || !ep;
+  document.querySelector('h1')!.textContent = tab === 'videos' && ep ? 'Up next' : HEAD[tab][0];
+  document.getElementById('lede')!.textContent = HEAD[tab][1];
   if (rendered.has(tab)) return;
   rendered.add(tab);
   if (tab === 'posts') document.getElementById('posts')!.append(...DEMO_POSTS.map(tweet));
   if (tab === 'forum') {
     const th = document.createElement('div');
     th.className = 'thread';
-    th.innerHTML = '<h2></h2><p class="muted">Hollow Tide fan forum · 312 comments</p>';
+    th.innerHTML = `<div class="votes" data-n="1.2K">${icon('arrow-big-up')}</div><div><span class="flair">Episode discussion</span><h2></h2><p>Posted by the moderators · 312 comments</p></div>`;
     th.querySelector('h2')!.textContent = DEMO_THREAD_TITLE;
     document.getElementById('forum')!.append(th, ...DEMO_THREAD.map(comment));
   }
@@ -167,6 +158,7 @@ document.getElementById('post')!.addEventListener('submit', (e) => {
   if (tab === 'posts') document.getElementById('posts')!.prepend(tweet({ name: 'You', handle: 'you', text }, n));
   else if (tab === 'forum') document.querySelector('#forum .thread')!.after(comment({ user: 'you', text }, n));
   else document.getElementById('feed')!.prepend(card({ title: text, channel: 'You' }, n));
+  if (keywordMode) keywordHide();
   input.value = '';
 });
 
@@ -186,15 +178,6 @@ if (keywordMode) {
 }
 
 // ?watch=5: a "player" for one episode of the demo show, with the feed underneath as "up next".
-const watch = Number(new URLSearchParams(location.search).get('watch'));
-const ep = DEMO_EPISODES.find((l) => l.startsWith(`S1E${watch} `));
-if (ep) {
-  document.getElementById('player')!.hidden = false;
-  document.getElementById('play-link')!.hidden = true;
-  document.getElementById('now')!.textContent = `${DEMO_TITLE} S1E${watch} · ${ep.match(/"(.+?)"/)![1]}`;
-  document.querySelector('main > h1')!.textContent = 'Now playing';
-  document.querySelector('main > p.muted')!.remove();
-}
-
-const startTab = new URLSearchParams(location.search).get('tab'); // ?tab=posts / ?tab=forum
-if (startTab && !ep) openTab(startTab);
+// ?tab=posts / ?tab=forum opens that tab.
+if (ep) document.getElementById('now')!.textContent = `${DEMO_TITLE} S1E${watch} · ${ep.match(/"(.+?)"/)![1]}`;
+openTab(new URLSearchParams(location.search).get('tab') ?? 'videos');

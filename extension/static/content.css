@@ -11,17 +11,21 @@ html.ss-on :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-ren
   transition: filter 0.25s ease;
 }
 html.ss-on [data-ss="spoiler"] > :not(.pa-ov) { filter: blur(18px) grayscale(0.7) !important; }
-html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; }
+html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; overflow: clip; border-radius: 12px; }
 
 .pa-ov {
   position: absolute; inset: 0; z-index: 20;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   padding: 10px; border-radius: 12px; text-align: center; cursor: default;
-  background: rgba(12, 14, 20, 0.6); color: #fff; font: 500 13px/1.4 system-ui, sans-serif;
+  background: rgba(24, 25, 23, 0.86); color: #fff; font: 500 13px/1.4 system-ui, sans-serif;
 }
-[data-ss="pending"] > .pa-ov { background: rgba(12, 14, 20, 0.25); }
+[data-ss="pending"] > .pa-ov { background: rgba(24, 25, 23, 0.45); }
 .pa-ov [data-label]::after { content: attr(data-label); }
 .pa-title { font-weight: 700; font-size: 14px; }
+[data-ss="spoiler"] > .pa-ov:not(.pa-compact)::before {
+  content: ""; width: 26px; height: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='28 54 72 40'%3E%3Cg fill='none' stroke='%23bbf453' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M34 60C46 76 82 76 94 60M44 75l-6 11M64 79v12M84 75l6 11'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
 .pa-why { opacity: 0.85; }
 .pa-src { opacity: 0.7; font-size: 11px; margin-top: 2px; }
 [data-ss="pending"] .pa-title { opacity: 0.8; animation: pa-pulse 1.2s ease-in-out infinite; }
@@ -31,7 +35,7 @@ html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; }
   font: 600 12px system-ui, sans-serif; cursor: pointer; border-radius: 99px; padding: 5px 12px;
   border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff;
 }
-.pa-show { background: #fff; color: #0c0e14; border-color: #fff; }
+.pa-show { background: #bbf453; color: #191a17; border-color: #bbf453; }
 .pa-btn:hover { filter: brightness(1.1); }
 
 /* Small tiles (Shorts, compact rows): a single chip. */

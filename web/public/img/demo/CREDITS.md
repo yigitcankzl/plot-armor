@@ -1,0 +1,35 @@
+# Demo photos
+All photos are CC0 (public domain dedication), from Wikimedia Commons; cropped to 16:9.
+
+- `trailer.webp`: Corbière Lighthouse, Jersey (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Corbi%C3%A8re_Lighthouse,_Jersey_(Unsplash).jpg
+- `ramen.webp`: Pho for Dinner (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Pho_for_Dinner_(Unsplash).jpg
+- `alive.webp`: Storms At Sea (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Storms_At_Sea_(Unsplash).jpg
+- `recap2.webp`: Joel Peel 2016-06-30 (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Joel_Peel_2016-06-30_(Unsplash).jpg
+- `desk.webp`: Laptop on desk book stacks (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Laptop_on_desk_book_stacks_(Unsplash).jpg
+- `storm.webp`: Stormy orange beach sunset (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Stormy_orange_beach_sunset_(Unsplash).jpg
+- `finale.webp`: The Whiteford Lighthouse (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:The_Whiteford_Lighthouse_(Unsplash).jpg
+- `cover.webp`: Acoustic guitar player in pale light (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Acoustic_guitar_player_in_pale_light_(Unsplash).jpg
+- `boat.webp`: Robert Crawford 2015 (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Robert_Crawford_2015_(Unsplash).jpg
+- `words.webp`: Man silhouette standing (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Man_silhouette_standing_(Unsplash).jpg
+- `run.webp`: Jenny Hill 2017-02-04 (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Jenny_Hill_2017-02-04_(Unsplash).jpg
+- `corridor.webp`: White Hallway (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:White_Hallway_(Unsplash).jpg
+- `set.webp`: Lighthouse at night (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Lighthouse_at_night_(Unsplash).jpg
+- `cinema.webp`: Disused Cinema (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Disused_Cinema_(Unsplash).jpg
+- `renewed.webp`: Fireworks and dark clouds (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Fireworks_and_dark_clouds_(Unsplash).jpg
+- `harbor.webp`: Mission Bay, San Francisco, United States (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Mission_Bay,_San_Francisco,_United_States_(Unsplash).jpg
+- `mic.webp`: Silver and black studio microphone condenser.jpg (CC0), https://commons.wikimedia.org/wiki/File:Silver_and_black_studio_microphone_condenser.jpg
+- `blues.webp`: Yamaha piano player (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Yamaha_piano_player_(Unsplash).jpg
+- `mom.webp`: Couple sitting watching sunset (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Couple_sitting_watching_sunset_(Unsplash).jpg
+- `clues.webp`: Pencil shavings on a notebook (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Pencil_shavings_on_a_notebook_(Unsplash).jpg
+- `wave.webp`: Storm chasing (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Storm_chasing_(Unsplash).jpg
+- `shell.webp`: Seashell (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Seashell_(Unsplash).jpg
+- `reunion.webp`: Pink sunset couple (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Pink_sunset_couple_(Unsplash).jpg
+- `village.webp`: Vietnamese fishing village (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Vietnamese_fishing_village_(Unsplash).jpg
+- `fog.webp`: Swallowed in the Sea (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Swallowed_in_the_Sea_(Unsplash).jpg
+- `poster.webp`: Maspalomas Lighthouse, Maspalomas, Spain (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Maspalomas_Lighthouse,_Maspalomas,_Spain_(Unsplash).jpg
+- `stadium.webp`: Cape Town Stadium, Cape Town, South Africa (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Cape_Town_Stadium,_Cape_Town,_South_Africa_(Unsplash).jpg
+- `lights.webp`: Playing football in evening (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Playing_football_in_evening_(Unsplash).jpg
+- `goal.webp`: Silhouette goalkeeper catching the ball (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Silhouette_goalkeeper_catching_the_ball_(Unsplash).jpg
+- `crowd.webp`: Imtech Arena Stadium, Hamburg, Germany (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Imtech_Arena_Stadium,_Hamburg,_Germany_(Unsplash).jpg
+- `seats.webp`: Munich Olympic Stadium, München, Germany (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Munich_Olympic_Stadium,_M%C3%BCnchen,_Germany_(Unsplash).jpg
+- `misc.webp`: Cape Town foggy sunset (Unsplash).jpg (CC0), https://commons.wikimedia.org/wiki/File:Cape_Town_foggy_sunset_(Unsplash).jpg

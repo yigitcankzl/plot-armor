@@ -8,7 +8,7 @@ const CSS = `
 header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; }
 header b { flex: 1; font-size: 12.5px; }
 .chip { font-size: 10.5px; padding: 2px 8px; border-radius: 99px; background: #1d222c; color: #8b91a1; white-space: nowrap; }
-.chip.dev { color: #39d98a; } .chip.cloud { color: #ffc46b; } .chip.off { color: #7c9cff; }
+.chip.dev { color: #39d98a; } .chip.cloud { color: #ffc46b; } .chip.off { color: #bbf453; }
 button { all: unset; cursor: pointer; color: #8b91a1; padding: 0 2px; font-size: 14px; }
 .body { padding: 0 12px 10px; }
 .shows { color: #8b91a1; margin-bottom: 6px; }
@@ -99,6 +99,6 @@ export const panel = {
     render();
   },
   failed(count: number, source: Source) {
-    log(`<span class="bad">${count} ${count === 1 ? 'post' : 'posts'} kept hidden</span> · ${source === 'consent' ? 'allow cloud checks or enable on-device AI' : 'check failed'}`);
+    log(`<span class="bad">${count} ${count === 1 ? 'post' : 'posts'} kept hidden</span> · ${source === 'consent' ? 'allow cloud checks or enable on-device AI' : source === 'retry' ? 'model busy, trying again soon' : 'check failed'}`);
   },
 };

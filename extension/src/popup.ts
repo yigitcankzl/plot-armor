@@ -39,7 +39,7 @@ async function render() {
     li.querySelector('.t')!.textContent = s.title;
     li.querySelector('.b')!.textContent = match
       ? 'Scores and results hidden until you watch it'
-      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for · ${{ wikipedia: 'from Wikipedia episode summaries', provided: 'from provided summaries', 'model-knowledge': "no episode summaries found, from Gemini's knowledge" }[s.profile?.source ?? 'model-knowledge']}`;
+      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for · ${{ wikipedia: 'from Wikipedia episode summaries', provided: 'from provided summaries', 'model-knowledge': "no episode summaries found, from Gemini's knowledge" }[s.profile?.source ?? 'model-knowledge']}${s.profile?.saved ? ' · saved profile, the cloud was busy' : ''}`;
     li.querySelector('.next')!.textContent = match ? 'I watched it' : `I watched E${next}`;
     li.querySelector<HTMLButtonElement>('.recap-btn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
@@ -61,27 +61,21 @@ async function render() {
     li.querySelector<HTMLButtonElement>('.next')!.onclick = async () =>
       match
         ? setShields((await getShields()).filter((x) => x.id !== s.id)) // watched: nothing left to protect
-        : addShield({ ...s, episode: next }, s.id === 'demo' ? demoSynopses(next) : undefined);
+        : addShield({ ...s, episode: next });
     ul.append(li);
   }
 }
 
-async function addShield(s: Shield, provided?: { seen: string[]; unseen: string[] }) {
+async function addShield(s: Shield) {
   const status = $('add-status');
   $('add').hidden = false;
   const btn = $<HTMLButtonElement>('add').querySelector<HTMLButtonElement>('button[type=submit]')!;
   btn.disabled = true;
   status.textContent = `Learning what counts as a spoiler for ${s.title}… (one cloud call)`;
-  try {
-    s.profile = await engine('buildProfile', { shield: s, provided });
-    chrome.runtime.sendMessage({ type: 'stats', delta: { cloudCalls: 1 } });
-    await setShields([...(await getShields()).filter((x) => x.id !== s.id), s]);
-    status.textContent = '';
-  } catch (e) {
-    status.textContent = `Couldn't set it up: ${(e as Error).message}`;
-  } finally {
-    btn.disabled = false;
-  }
+  const r = await chrome.runtime.sendMessage({ type: 'protect', shield: s }).catch((e) => ({ ok: false, error: String(e) }));
+  btn.disabled = false;
+  status.textContent = r?.ok ? '' : `Couldn't set it up: ${r?.error ?? 'extension unavailable'}`;
+  return !!r?.ok;
 }
 
 let kind: 'show' | 'match' = 'show';
@@ -117,8 +111,11 @@ $('show-add').onclick = () => ($('add').hidden = !$('add').hidden);
 
 $('demo').onclick = async () => {
   const { season, episode } = DEMO_BOUNDARY;
-  await addShield({ id: 'demo', title: DEMO_TITLE, season, episode, active: true }, demoSynopses(episode));
-  await addShield({ id: 'demo-match', kind: 'match', title: DEMO_MATCH, active: true });
+  const ok = await Promise.all([
+    addShield({ id: 'demo-match', kind: 'match', title: DEMO_MATCH, active: true }),
+    addShield({ id: 'demo', title: DEMO_TITLE, season, episode, active: true }),
+  ]);
+  if (ok.includes(false)) return; // never open the demo unprotected
   chrome.tabs.create({ url: `${__ENGINE_ORIGIN__}/demo.html` });
 };
 
@@ -195,7 +192,7 @@ $('tab-check').onclick = async () => {
       yes.disabled = true;
       q.textContent = 'Updating… (one cloud call)';
       try {
-        await apply(o, engine);
+        await apply(o);
         q.textContent = `Done. Everything after S${o.season}·E${o.episode} stays hidden.`;
         yes.hidden = true;
       } catch (e) {

@@ -60,7 +60,7 @@ Hand-written sets (titles we wrote to cover tricky cases):
 |---|---|---|
 | Severance, watched to S2E4 (48 items, profile from Wikipedia) — Plot Armor | **20 / 20** | **1 / 28** |
 | Severance — keyword blocker | 19 / 20 | 19 / 28 |
-| Hollow Tide, fictional, watched to S1E4 (24 items) — Plot Armor | **8 / 9** | **0 / 15** |
+| Hollow Tide, fictional, watched to S1E4 (24 items) — Plot Armor | **8–9 / 9** (6 runs) | **0–1 / 15** |
 | Hollow Tide — keyword blocker | 6 / 9 | 8 / 15 |
 
 Hand-written sets: three runs on Nov 18 and one on Nov 21 (with the episode-marker rule) gave the same Severance score; on Nov 21 Hollow Tide hid one more safe item (8/9 caught, 1/15 hidden). Honest limits: both hand-written sets were written and labelled by us (Hollow Tide is fictional on purpose; the Severance titles were written from Wikipedia's episode summaries), the one Hollow Tide miss is a post that never names the show, and these numbers come from the cloud fallback (`gemini-3.5-flash-lite`) — the on-device run is still to be measured.
@@ -77,6 +77,9 @@ Production: `npm run deploy` (Firebase Hosting) and `npm run build:prod` for the
 
 ## Privacy
 Your shows, progress and settings stay in `chrome.storage.local`. With Gemini Nano, feed content is judged on your computer; without it, titles and thumbnails of related posts go to Gemini only after you allow cloud checks (the live panel and popup show how many bytes were sent). Details: [privacy policy](https://buildhybrid-spoiler.web.app/privacy.html).
+
+## Third-party material
+Demo site icons: [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT, © Paweł Kuna). Demo photos: CC0, from Wikimedia Commons, listed in `web/public/img/demo/CREDITS.md`. If the live profile build for the demo show fails (rate limit, offline), the extension uses a profile saved from an earlier real run (`shared/demo-profile.ts`) and says so in the popup.
 
 ## License
 Apache-2.0

@@ -3,35 +3,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo feed — Plot Armor</title>
-<link rel="stylesheet" href="style.css?v=6">
 <link rel="icon" href="favicon.png?v=2">
-<main>
-  <h1>Demo feed</h1>
-  <p class="muted">Videos, posts and a fan forum about <b>Hollow Tide</b>, a fictional show. With the extension installed and the demo shield on ("watched up to episode 4"), spoilers stay blurred and everything else clears.</p>
-  <section id="player" class="player" hidden>
-    <div class="screen"><span>▶</span></div>
-    <h2 id="now" data-ss-watching></h2>
-    <p class="muted">Demo player. Plot Armor notices the episode you're watching and asks before moving your spoiler line. <a href="demo.html">Back to the feed</a></p>
-  </section>
-  <p class="muted" id="play-link"><a href="demo.html?watch=5">▶ Play Hollow Tide S1E5 in the demo player</a>: see what happens when you watch the next episode.</p>
-  <form id="post" class="post">
-    <input id="post-text" placeholder="Write your own post about Hollow Tide (or anything) and press Enter" autocomplete="off">
-    <button>Post</button>
+<link rel="stylesheet" href="demo.css?v=1">
+<!-- Icons: Tabler Icons, MIT, (c) Paweł Kuna. Photos: CC0, see img/demo/CREDITS.md -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-arrow-big-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4v8h3.586a1 1 0 0 1 .707 1.707l-6.586 6.586a1 1 0 0 1 -1.414 0l-6.586 -6.586a1 1 0 0 1 .707 -1.707h3.586v-8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1" /></symbol>
+<symbol id="i-arrow-big-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20v-8h-3.586a1 1 0 0 1 -.707 -1.707l6.586 -6.586a1 1 0 0 1 1.414 0l6.586 6.586a1 1 0 0 1 -.707 1.707h-3.586v8a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1" /></symbol>
+<symbol id="i-chart-bar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /><path d="M4 20h14" /></symbol>
+<symbol id="i-device-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" /><path d="M16 3l-4 4l-4 -4" /></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828" /><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87" /><path d="M3 3l18 18" /></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" /></symbol>
+<symbol id="i-message-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1" /></symbol>
+<symbol id="i-messages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10" /><path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2" /></symbol>
+<symbol id="i-player-play-filled" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z" /></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3" /><path d="M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3" /></symbol>
+<symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14l11 -11" /><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5" /></symbol>
+<symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M8.7 10.7l6.6 -3.4" /><path d="M8.7 13.3l6.6 3.4" /></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" /></symbol>
+</svg>
+<header class="bar">
+  <a class="brand" href="demo.html"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg></span>Testcard</a>
+  <form id="post">
+    <input id="post-text" placeholder="Write your own post about Hollow Tide, or anything" aria-label="Write your own post" autocomplete="off">
+    <button aria-label="Post"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span>Post</span></button>
   </form>
-  <p id="mode-note" class="muted" hidden></p>
-  <nav class="tabs" role="tablist">
-    <button type="button" data-tab="videos" class="on" role="tab">Videos</button>
-    <button type="button" data-tab="posts" role="tab">Posts</button>
-    <button type="button" data-tab="forum" role="tab">Forum</button>
+  <a class="made" href="index.html"><img src="favicon.png?v=2" alt="">Plot Armor demo</a>
+</header>
+<div class="shell">
+  <nav class="side">
+    <div class="tabs">
+      <button type="button" data-tab="videos" class="on"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg>Videos</button>
+      <button type="button" data-tab="posts"><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg>Posts</button>
+      <button type="button" data-tab="forum"><svg class="i" aria-hidden="true"><use href="#i-messages"/></svg>Forum</button>
+    </div>
+    <div class="more">
+      <a id="play-link" href="demo.html?watch=5"><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg>Watch episode 5</a>
+      <a href="demo.html?mode=keyword"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Keyword blocker</a>
+      <a href="eval.html"><svg class="i" aria-hidden="true"><use href="#i-chart-bar"/></svg>Test results</a>
+    </div>
+    <p class="about">Testcard, Hollow Tide and everyone here are made up, so you can try Plot Armor without an account.</p>
   </nav>
-  <div id="posts" class="posts" hidden></div>
-  <div id="forum" class="forum" hidden></div>
-  <section id="videos">
-  <div id="feed"></div>
-  <h2 style="margin-top:36px">Matchday</h2>
-  <p class="muted">A fictional match, <b>Marrow Bay FC vs Harbor City</b>, that you'll watch later. Add it as a match in the extension: scores and results stay hidden.</p>
-  <div id="match" class="grid"></div>
-  </section>
-</main>
-<script type="module" src="js/demo.js?v=8"></script>
+  <main>
+    <p class="no-ext" id="no-ext">Plot Armor isn't running on this page, so nothing is hidden. <a href="index.html#get">Get the extension</a>, then choose Try it on the demo feed in its menu.</p>
+    <p id="mode-note" class="note" hidden></p>
+    <section id="player" hidden>
+      <div class="screen"><span><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg></span><i></i></div>
+      <h2 id="now" data-ss-watching></h2>
+      <p class="sub">Northlight Studios. Plot Armor notices which episode this is and asks before moving your spoiler line.</p>
+    </section>
+    <h1>Demo feed</h1>
+    <p class="lede" id="lede"></p>
+    <section id="videos">
+      <div id="feed" class="grid"></div>
+      <h2 class="sec">Matchday</h2>
+      <p class="lede">Marrow Bay FC vs Harbor City, a match you'll watch later. Scores and results stay hidden.</p>
+      <div id="match" class="grid"></div>
+    </section>
+    <section id="posts" class="col" hidden></section>
+    <section id="forum" class="col" hidden></section>
+  </main>
+</div>
+<script type="module" src="js/demo.js?v=10"></script>
 </html>

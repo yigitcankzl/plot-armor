@@ -1,5 +1,7 @@
 // Service worker: keeps the offscreen engine alive, routes engine calls, owns the stats counter.
-import { emptyStats, type Stats } from '../../shared/types';
+import { DEMO_BOUNDARY, demoSynopses } from '../../shared/demo-show';
+import { DEMO_PROFILES } from '../../shared/demo-profile';
+import { emptyStats, type Shield, type Stats } from '../../shared/types';
 
 let creating: Promise<void> | null = null; // one shared creation, so concurrent callers all wait for it
 async function ensureOffscreen() {
@@ -21,11 +23,45 @@ async function addStats(delta: Partial<Stats>) {
 }
 let statsChain = Promise.resolve(); // ponytail: serialise read-modify-write in this one worker
 
+async function engine(method: string, params: unknown) {
+  await ensureOffscreen();
+  const r = await chrome.runtime.sendMessage({ target: 'offscreen', method, params });
+  if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
+  return r.result;
+}
+
+/** Learns a show and saves its shield. Lives here, not in the popup: closing the popup must not lose a shield. */
+async function protect(s: Shield) {
+  const saved = s.id === 'demo' && s.episode !== DEMO_BOUNDARY.episode ? undefined : DEMO_PROFILES[s.id];
+  const build = engine('buildProfile', { shield: s, provided: s.id === 'demo' ? demoSynopses(s.episode ?? 0) : undefined });
+  try {
+    // With a saved demo profile at hand, don't sit through rate-limit retries.
+    s.profile = await (saved ? Promise.race([build, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), 15_000))]) : build);
+    statsChain = statsChain.then(() => addStats({ cloudCalls: 1 }));
+  } catch (e) {
+    if (!saved) throw e;
+    build.catch(() => {}); // may still fail later; already handled
+    s.profile = { ...saved, saved: true };
+  }
+  const write = shieldChain.then(async () => {
+    const { shields = [] } = (await chrome.storage.local.get('shields')) as { shields?: Shield[] };
+    const has = shields.some((x) => x.id === s.id); // keep its place in the list
+    await chrome.storage.local.set({ shields: has ? shields.map((x) => (x.id === s.id ? s : x)) : [...shields, s] });
+  });
+  shieldChain = write.catch(() => {});
+  await write;
+}
+let shieldChain: Promise<unknown> = Promise.resolve();
+
 chrome.runtime.onMessage.addListener((msg, _sender, send) => {
   if (msg?.target === 'offscreen') return; // meant for the offscreen document
   if (msg?.type === 'stats') {
     statsChain = statsChain.then(() => addStats(msg.delta));
     return;
+  }
+  if (msg?.type === 'protect') {
+    protect(msg.shield).then(() => send({ ok: true }), (e) => send({ ok: false, error: String(e?.message ?? e) }));
+    return true;
   }
   if (msg?.type === 'engine') {
     ensureOffscreen()

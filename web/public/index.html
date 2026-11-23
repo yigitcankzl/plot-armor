@@ -188,7 +188,7 @@
     <figure style="margin:0">
       <div class="window">
         <div class="chrome"><i></i><i></i><i></i><span class="url" id="url">youtube.com/results?search_query=severance+season+2</span></div>
-        <img id="shot" src="img/youtube.webp" width="1280" height="800" alt="">
+        <img id="shot" src="img/youtube.webp?v=2" width="1280" height="800" alt="">
       </div>
       <figcaption id="shotcap"></figcaption>
     </figure>
@@ -325,7 +325,7 @@
   const pick = (b) => {
     tabs.forEach((t) => { t.setAttribute('aria-selected', String(t === b)); t.tabIndex = t === b ? 0 : -1; });
     const [u, c, a] = views[b.dataset.shot];
-    shot.src = `img/${b.dataset.shot}.webp`; shot.alt = a; cap.textContent = c; url.textContent = u;
+    shot.src = `img/${b.dataset.shot}.webp?v=2`; shot.alt = a; cap.textContent = c; url.textContent = u;
   };
   tabs.forEach((b) => {
     b.addEventListener('click', () => pick(b));

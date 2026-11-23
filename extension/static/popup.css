@@ -1,4 +1,4 @@
-:root { --bg: #0f1115; --card: #181b22; --line: #262b36; --text: #e8eaf0; --muted: #8b91a1; --accent: #7c9cff; --danger: #ff6b6b; --ok: #39d98a; --warn: #ffc46b; }
+:root { --bg: #141513; --card: #1e1f1c; --line: #2f312c; --text: #e8eaf0; --muted: #8b91a1; --accent: #bbf453; --danger: #ff6b6b; --ok: #39d98a; --warn: #ffc46b; }
 * { box-sizing: border-box; }
 body { width: 360px; max-height: 590px; overflow-x: hidden; margin: 0; padding: 14px; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, sans-serif; }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

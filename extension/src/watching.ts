@@ -2,7 +2,6 @@
 // (or to protect a show you don't have yet). Never acts on its own; the viewer answers a one-tap card.
 import { compileTerms, mentions } from '../../shared/prefilter';
 import { markers } from '../../shared/episodes';
-import { demoSynopses } from '../../shared/demo-show';
 import type { Shield } from '../../shared/types';
 
 export type Offer =
@@ -35,15 +34,12 @@ export const question = (o: Offer) =>
     : [`Watching ${o.title} S${o.season}·E${o.episode}?`, `Hide spoilers after this episode`];
 
 /** Rebuilds the profile at the new boundary (one cloud call) and saves the shield; the feed re-checks itself. */
-export async function apply(o: Offer, engine: Engine) {
-  const s: Shield = o.kind === 'move'
+export async function apply(o: Offer) {
+  const shield: Shield = o.kind === 'move'
     ? { ...o.shield, season: o.season, episode: o.episode, active: true }
     : { id: crypto.randomUUID(), kind: 'show', title: o.title, season: o.season, episode: o.episode, active: true };
-  s.profile = await engine('buildProfile', { shield: s, provided: s.id === 'demo' ? demoSynopses(o.episode) : undefined });
-  chrome.runtime.sendMessage({ type: 'stats', delta: { cloudCalls: 1 } }).catch(() => {});
-  const { shields = [] } = (await chrome.storage.local.get('shields')) as { shields?: Shield[] };
-  const has = shields.some((x) => x.id === s.id); // keep its place in the list
-  await chrome.storage.local.set({ shields: has ? shields.map((x) => (x.id === s.id ? s : x)) : [...shields, s] });
+  const r = await chrome.runtime.sendMessage({ type: 'protect', shield });
+  if (!r?.ok) throw new Error(r?.error ?? 'extension unavailable');
 }
 
 /** Title of what is playing: our demo player, a YouTube watch page. */
@@ -60,7 +56,7 @@ const CSS = `:host{all:initial}.c{position:fixed;top:72px;right:16px;z-index:214
 color:#e8eaf0;background:rgba(15,17,21,.96);border:1px solid #3a4152;border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:in .25s ease}
 b{display:block;font-size:11px;color:#8b91a1;margin-bottom:4px;letter-spacing:.02em}p{margin:0 0 10px}
 .r{display:flex;gap:8px}button{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;font-weight:600;font-size:12.5px}
-.y{background:#7c9cff;color:#0b0d12}.n{color:#aeb4c2;border:1px solid #3a4152}@keyframes in{from{opacity:0;transform:translateY(-4px)}}`;
+.y{background:#bbf453;color:#191a17}.n{color:#aeb4c2;border:1px solid #3a4152}@keyframes in{from{opacity:0;transform:translateY(-4px)}}`;
 
 let host: HTMLElement | null = null;
 

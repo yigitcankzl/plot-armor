@@ -28,7 +28,7 @@ const BATCH = 12;
 
 type Active = { shield: Shield; re: RegExp | null };
 type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' };
-type Job = { el: HTMLElement; item: FeedItem; a: Active; rest: Active[]; thumb?: string }; // rest: other matching shields
+type Job = { el: HTMLElement; item: FeedItem; a: Active; rest: Active[]; thumb?: string; tries?: number }; // rest: other matching shields
 let active: Active[] = [];
 let allowed = new Set<string>(); // items the user marked "not a spoiler"
 let loaded = false; // shields read from storage at least once
@@ -38,6 +38,8 @@ const verdicts = new Map<string, Judged>(); // per page, by item key
 const queue: Job[] = []; // text checks (batched)
 const thumbQueue: Job[] = []; // thumbnail checks (one image per prompt), after text
 let busy = false;
+let generation = 0; // bumped by load(): late retries must not use an old profile
+const RETRY_MS = 12_000;
 
 const hash = (s: string) => {
   let h = 0;
@@ -78,7 +80,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
   const ov = document.createElement('div');
   ov.className = 'pa-ov';
   const r = el.getBoundingClientRect();
-  const compact = r.height < 140 || r.width < 210; // Shorts tiles, compact rows
+  const compact = r.height < 122 || r.width < 210; // Shorts tiles, compact rows
   if (compact) ov.classList.add('pa-compact');
   const line = (cls: string, label: string) => {
     const d = document.createElement('div');
@@ -209,8 +211,16 @@ async function judgeText() {
   } catch (e) {
     console.warn('[Plot Armor] judge failed, keeping items hidden', e);
     const source = String(e).includes('NEEDS_CLOUD_CONSENT') ? 'consent' : 'error';
-    for (const b of batch) mark(b.el, 'spoiler', a, { spoiler: true, source });
-    panel.failed(batch.length, source);
+    // The free tier answers "high demand" for a while now and then: keep the items covered and ask again, twice.
+    const again = source === 'error' ? batch.filter((b) => (b.tries ?? 0) < 2) : [];
+    for (const b of batch) if (!again.includes(b)) mark(b.el, 'spoiler', a, { spoiler: true, source });
+    const gen = generation;
+    if (again.length) setTimeout(() => {
+      if (gen !== generation) return;
+      queue.push(...again.filter((b) => b.el.isConnected && b.el.dataset.ssKey === b.item.key).map((b) => ({ ...b, tries: (b.tries ?? 0) + 1 })));
+      pump();
+    }, RETRY_MS);
+    panel.failed(batch.length, again.length ? 'retry' : source);
   }
 }
 
@@ -261,7 +271,7 @@ async function watching() {
   if (!(await card(q, yes))) return;
   card(o.kind === 'move' ? `Moving your line to E${o.episode}… (one cloud call)` : `Learning what spoils ${o.title}… (one cloud call)`, undefined, 60000);
   try {
-    await apply(o, call);
+    await apply(o);
     card(`Done. Everything after S${o.season}·E${o.episode} stays hidden; the rest of the page is re-checked.`);
   } catch (e) {
     card(`Couldn't update: ${(e as Error).message}`);
@@ -296,6 +306,7 @@ async function load() {
   active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);
   panel.show(active.length > 0 && got.showPanel !== false, active.map((x) => x.shield.title));
+  generation++;
   verdicts.clear();
   queue.length = 0;
   thumbQueue.length = 0;
