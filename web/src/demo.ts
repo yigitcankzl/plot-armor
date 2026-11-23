@@ -73,8 +73,10 @@ function cover(title: string, i: number): string {
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.font = '900 64px system-ui, sans-serif';
   g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.55)'; g.fillStyle = '#fff';
-  const lines = words.length > 11 ? words.split(' ') : [words];
-  lines.slice(0, 2).forEach((t, k) => { const y = 250 + k * 70 - (lines.length > 1 ? 70 : 0); g.strokeText(t, 34, y); g.fillText(t, 34, y); });
+  const ws = words.split(' ');
+  const cut = Math.ceil(ws.length / 2); // two balanced lines when it is long
+  const lines = words.length > 11 ? [ws.slice(0, cut).join(' '), ws.slice(cut).join(' ')] : [words];
+  lines.forEach((t, k) => { const y = 250 + k * 70 - (lines.length > 1 ? 70 : 0); g.strokeText(t, 34, y); g.fillText(t, 34, y); });
   const dur = `${(i * 7) % 40 + 3}:${String((i * 23) % 60).padStart(2, '0')}`;
   g.font = '600 26px system-ui, sans-serif';
   const w = g.measureText(dur).width + 20;
