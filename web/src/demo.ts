@@ -1,10 +1,12 @@
 // Demo feed page: a video-site-like grid for a fictional show and a fictional match, so judges can test without accounts.
 import { DEMO_EPISODES, DEMO_FEED, DEMO_MATCH_FEED, DEMO_POSTS, DEMO_THREAD, DEMO_THREAD_TITLE, DEMO_THUMB_FEED, DEMO_TITLE } from '../../shared/demo-show';
 
-const keywordMode = new URLSearchParams(location.search).get('mode') === 'keyword';
+const query = new URLSearchParams(location.search);
+const embed = query.has('embed'); // inside the window on the landing page
+const keywordMode = query.get('mode') === 'keyword';
 if (keywordMode) document.documentElement.dataset.ssOff = ''; // keep the extension off this comparison view
 
-const watch = Number(new URLSearchParams(location.search).get('watch'));
+const watch = Number(query.get('watch'));
 const ep = DEMO_EPISODES.find((l) => l.startsWith(`S1E${watch} `));
 
 const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
@@ -180,4 +182,30 @@ if (keywordMode) {
 // ?watch=5: a "player" for one episode of the demo show, with the feed underneath as "up next".
 // ?tab=posts / ?tab=forum opens that tab.
 if (ep) document.getElementById('now')!.textContent = `${DEMO_TITLE} S1E${watch} · ${ep.match(/"(.+?)"/)![1]}`;
-openTab(new URLSearchParams(location.search).get('tab') ?? 'videos');
+openTab(query.get('tab') ?? 'videos');
+
+if (embed) {
+  document.documentElement.classList.add('embed');
+  const live = query.get('mode') ? null : await import('./live');
+  // Stay inside the window: keep the mode and episode when a link reloads the page, ignore dead card links.
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+    if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    const to = new URL(a.href);
+    if (a.getAttribute('href')!.startsWith('#') || !to.pathname.endsWith('demo.html')) return;
+    to.searchParams.set('embed', '1');
+    if (live) to.searchParams.set('ep', String(live.currentEpisode()));
+    else if (query.get('mode')) to.searchParams.set('mode', query.get('mode')!);
+    location.replace(to);
+  });
+  addEventListener('message', (e) => {
+    if (e.origin === location.origin && e.data?.pa === 'episode') live?.setEpisode(e.data.value);
+  });
+  // ponytail: polled state for the caption outside; an observer would be more code for the same two numbers
+  setInterval(() => {
+    const items = [...document.querySelectorAll<HTMLElement>('[data-ss-item]')].filter((el) => el.offsetParent);
+    parent.postMessage({ pa: 'state', episode: live?.currentEpisode(), total: items.length, pending: items.filter((el) => el.dataset.ss === 'pending').length, hidden: items.filter((el) => el.dataset.ss === 'spoiler' || el.classList.contains('kw-hidden')).length }, location.origin);
+  }, 400);
+}
+

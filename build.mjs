@@ -28,6 +28,8 @@ cpSync('extension/static', 'extension/dist', { recursive: true }); // manifest, 
 const mf = 'extension/dist/manifest.json'; // the demo feed page lives on the engine origin
 writeFileSync(mf, readFileSync(mf, 'utf8').replaceAll('__ENGINE_ORIGIN__', cfg.engineOrigin.replace(/:\d+$/, '')) /* match patterns take no port */);
 
+cpSync('extension/static/content.css', 'web/public/js/content.css'); // the try-it window on the landing page uses the same cards
+
 const builds = [
   { ...common, entryPoints: ['extension/src/content.ts'], outfile: 'extension/dist/content.js', format: 'iife' },
   { ...common, entryPoints: ['extension/src/background.ts'], outfile: 'extension/dist/background.js', format: 'esm' },

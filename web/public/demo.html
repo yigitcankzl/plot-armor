@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo feed — Plot Armor</title>
 <link rel="icon" href="favicon.png?v=2">
-<link rel="stylesheet" href="demo.css?v=1">
+<link rel="stylesheet" href="demo.css?v=2">
+<link rel="stylesheet" href="js/content.css?v=1">
 <!-- Icons: Tabler Icons, MIT, (c) Paweł Kuna. Photos: CC0, see img/demo/CREDITS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-arrow-big-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4v8h3.586a1 1 0 0 1 .707 1.707l-6.586 6.586a1 1 0 0 1 -1.414 0l-6.586 -6.586a1 1 0 0 1 .707 -1.707h3.586v-8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1" /></symbol>
@@ -39,8 +40,8 @@
     </div>
     <div class="more">
       <a id="play-link" href="demo.html?watch=5"><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg>Watch episode 5</a>
-      <a href="demo.html?mode=keyword"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Keyword blocker</a>
-      <a href="eval.html"><svg class="i" aria-hidden="true"><use href="#i-chart-bar"/></svg>Test results</a>
+      <a class="out" href="demo.html?mode=keyword"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Keyword blocker</a>
+      <a class="out" href="eval.html"><svg class="i" aria-hidden="true"><use href="#i-chart-bar"/></svg>Test results</a>
     </div>
     <p class="about">Testcard, Hollow Tide and everyone here are made up, so you can try Plot Armor without an account.</p>
   </nav>
@@ -56,9 +57,9 @@
     <p class="lede" id="lede"></p>
     <section id="videos">
       <div id="feed" class="grid"></div>
-      <h2 class="sec">Matchday</h2>
+      <div class="matchday"><h2 class="sec">Matchday</h2>
       <p class="lede">Marrow Bay FC vs Harbor City, a match you'll watch later. Scores and results stay hidden.</p>
-      <div id="match" class="grid"></div>
+      <div id="match" class="grid"></div></div>
     </section>
     <section id="posts" class="col" hidden></section>
     <section id="forum" class="col" hidden></section>

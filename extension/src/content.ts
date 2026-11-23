@@ -107,6 +107,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
     line('pa-src', {
       on_device: 'Checked on this device',
       in_cloud: 'Checked in the cloud',
+      recorded: 'Checked by Gemini, recorded run',
       rule: 'Names an episode after yours',
       consent: 'Not checked: no on-device AI here. Allow cloud checks in the extension menu',
     }[j.source] ?? 'Could not check, hidden to be safe');

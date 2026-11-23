@@ -1,7 +1,7 @@
 // All model calls go through Firebase AI Logic (firebase/ai). Nothing calls a model API directly.
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type Part } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type HybridParams, type Part } from 'firebase/ai';
 import type { FeedItem, SpoilerProfile } from '../../shared/types';
 
 declare const __FIREBASE_CONFIG__: Record<string, string>;
@@ -9,8 +9,8 @@ declare const __RECAPTCHA_SITE_KEY__: string;
 declare const __APPCHECK_DEBUG_TOKEN__: string;
 
 // ponytail: model names are constants; move to Remote Config when we need to switch without a redeploy
-const CLOUD_JUDGE_MODEL = 'gemini-3.5-flash-lite';
-const CLOUD_PROFILE_MODEL = 'gemini-3.5-flash-lite';
+// Free-tier quotas (15 requests/min, 500/day) are per model: when the first runs out or is overloaded, the second answers.
+const CLOUD_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 const app = initializeApp(__FIREBASE_CONFIG__);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -24,6 +24,8 @@ initializeAppCheck(app, {
   isTokenAutoRefreshEnabled: true,
 });
 const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+const each = (make: (model: string) => HybridParams) => CLOUD_MODELS.map((m) => getGenerativeModel(ai, make(m)));
 
 const english = [{ type: 'text' as const, languages: ['en'] }];
 
@@ -56,17 +58,17 @@ const profileSchema = {
 };
 
 /** High-volume, private: runs on Gemini Nano when Chrome has it, otherwise falls back to the cloud. */
-export const judgeModel = getGenerativeModel(ai, {
+const judgeModel = each((model) => ({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
     promptOptions: { responseConstraint: judgeSchema },
   },
   inCloudParams: {
-    model: CLOUD_JUDGE_MODEL,
+    model,
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: judgeSchema, temperature: 0 },
   },
-});
+}));
 
 const imageSchema = {
   type: 'object',
@@ -75,45 +77,51 @@ const imageSchema = {
 };
 
 /** Thumbnails: same hybrid split, with image input (Gemini Nano reads JPEG/PNG on-device). */
-const imageJudgeModel = getGenerativeModel(ai, {
+const imageJudgeModel = each((model) => ({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: [...english, { type: 'image' }], expectedOutputs: english },
     promptOptions: { responseConstraint: imageSchema },
   },
   inCloudParams: {
-    model: CLOUD_JUDGE_MODEL,
+    model,
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: imageSchema, temperature: 0 },
   },
-});
+}));
 
 /** Generative, long input: the spoiler-free recap is written in the cloud. */
-const recapModel = getGenerativeModel(ai, {
+const recapModel = each((model) => ({
   mode: InferenceMode.ONLY_IN_CLOUD,
-  inCloudParams: { model: CLOUD_PROFILE_MODEL, generationConfig: { temperature: 0.4 } },
-});
+  inCloudParams: { model, generationConfig: { temperature: 0.4 } },
+}));
 
 /** Rare, needs world knowledge + long context: always the cloud. Called once per show/progress. */
-const profileModel = getGenerativeModel(ai, {
+const profileModel = each((model) => ({
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
-    model: CLOUD_PROFILE_MODEL,
+    model,
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: profileSchema, temperature: 0 },
   },
-});
+}));
 
-/** The free tier answers 500/503 under load ("high demand", "deadline expired") and 429 at 15 requests/min/model. */
-async function generate(model: GenerativeModel, prompt: string | (string | Part)[]) {
+let first = 0; // first model with quota left today
+/** Free tier: 429 at 15 requests/min or 500/day per model, 500/503 "high demand" under load. Try the other model, then wait. */
+async function generate(models: GenerativeModel[], prompt: string | (string | Part)[]) {
+  let i = first;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await model.generateContent(prompt);
+      return await models[i].generateContent(prompt);
     } catch (e) {
       const msg = String((e as Error)?.message);
-      const transient = /\[50[03] |high demand|Deadline expired|\[429 /.test(msg);
-      if (!transient || attempt >= 3) throw e;
-      // 429 says how long to wait. (A second model as fallback was tried: under free-tier load it was slower than waiting.)
-      const hinted = Number(msg.match(/retry in ([\d.]+)s/)?.[1]);
-      await new Promise((ok) => setTimeout(ok, hinted ? Math.min(hinted, 35) * 1000 : 1500 * 2 ** attempt));
+      const limited = /\[429 /.test(msg);
+      const daily = limited && /PerDay/.test(msg);
+      if (!(limited || /\[50[03] |high demand|Deadline expired/.test(msg)) || attempt >= 5) throw e;
+      if (daily && i === first && first < models.length - 1) first = i + 1;
+      if (i < models.length - 1) { i++; continue; } // other model, own quota: no wait
+      if (daily && i === first) throw e; // nothing left today
+      const hinted = Number(msg.match(/retry in ([\d.]+)s/)?.[1]); // a 429 says how long
+      await new Promise((ok) => setTimeout(ok, hinted ? Math.min(hinted, 35) * 1000 : 1500 * 2 ** (attempt >> 1)));
+      i = first;
     }
   }
 }
@@ -136,7 +144,7 @@ Return JSON:
 - boundary: short description of the viewer's point.
 - terms: 15-40 words that show a post is about this story: the title and short forms, actors, places, organisations, distinctive objects and phrases.
 - names: EVERY named character in the synopses, written the way fans write them in post titles: first names, surnames used alone, nicknames (e.g. "Mark", "Helly", "Ms. Casey"). Include characters who only appear later.
-- seen_summary: under 80 words, what the viewer already knows.
+- seen_summary: up to 160 words, what the viewer already knows: the main events, reveals, objects and last scene of EVERY watched episode, so posts about them are not mistaken for spoilers.
 - spoilers: 20-40 short, concrete facts the viewer must not learn yet, covering EVERY unwatched episode: deaths, reveals, twists, who returns or leaves, relationships, outcomes, memorable scenes and set pieces (a celebration, a song, a fight, a visit by a character), and titles of later episodes. Only things after the boundary.`;
   const res = await generate(profileModel, prompt);
   const { names = [], ...p } = JSON.parse(res.response.text());
@@ -225,17 +233,17 @@ const identifySchema = {
 };
 
 /** "What are you watching?": reads one page title. Private (it's your viewing), so on-device first. */
-const identifyModel = getGenerativeModel(ai, {
+const identifyModel = each((model) => ({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
     promptOptions: { responseConstraint: identifySchema },
   },
   inCloudParams: {
-    model: CLOUD_JUDGE_MODEL,
+    model,
     generationConfig: { responseMimeType: 'application/json', responseJsonSchema: identifySchema, temperature: 0 },
   },
-});
+}));
 
 export async function identify(text: string) {
   const prompt = `This is the title of a web page or video someone has open: "${text.replace(/\s+/g, ' ').slice(0, 200)}"
@@ -259,5 +267,5 @@ export async function onDeviceStatus(withImage = false): Promise<string> {
 
 /** Must be called from a user gesture: starts the ~4 GB Gemini Nano download if needed. */
 export function enableOnDevice(onProgress: (p: number) => void) {
-  return judgeModel.initializeDeviceModel(onProgress);
+  return judgeModel[0].initializeDeviceModel(onProgress);
 }

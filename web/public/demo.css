@@ -87,3 +87,8 @@ html.ss-on .no-ext, html[data-ss-off] .no-ext { display: none; }
   .shell { grid-template-columns: 1fr; } .side { position: static; height: auto; } .tabs { display: flex; } .side button { gap: 8px; justify-content: center; } .more, .about { display: none; }
   main { padding: 10px 14px 40px; }
 }
+
+/* Inside the window on the landing page */
+.embed :is(.made, .out, .matchday, .no-ext, .note) { display: none; }
+.embed .bar { height: 56px; }
+.embed .side { top: 56px; }

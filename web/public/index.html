@@ -51,17 +51,23 @@
   .hero .meta { font-size: 15px; color: var(--ink-2); margin-top: 18px; }
 
   .stage { padding-bottom: 96px; }
-  .seg { display: flex; justify-content: center; margin-bottom: 26px; }
-  .seg div { display: inline-flex; padding: 4px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; }
-  .seg button { all: unset; cursor: pointer; padding: 8px 20px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
-  .seg button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 26px; }
+  .seg { display: inline-flex; align-items: center; padding: 4px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; }
+  .seg button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .seg button[data-mode=""][aria-pressed="true"], .eps button[aria-pressed="true"] { background: var(--brand); color: var(--ink); }
+  .seg button:disabled { opacity: .35; cursor: default; }
   .seg button:focus-visible { outline: 3px solid var(--brand-deep); }
-  .window { max-width: 1040px; margin: 0 auto; border-radius: 14px; background: #20211e; box-shadow: 0 40px 90px -20px rgba(18, 22, 10, .45), 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
+  .eps span { padding: 0 6px 0 14px; font-size: 15px; color: var(--ink-2); }
+  .eps button { padding: 8px 11px; }
+  .window { max-width: 1120px; margin: 0 auto; border-radius: 14px; background: #20211e; box-shadow: 0 40px 90px -20px rgba(18, 22, 10, .45), 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
   .chrome { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #2b2c29; }
   .chrome i { width: 12px; height: 12px; border-radius: 50%; background: #4b4d48; }
-  .chrome .url { flex: 1; margin-left: 14px; background: #1b1c1a; color: #9aa0ab; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
-  .window img { display: block; width: 100%; height: auto; }
-  .stage figcaption { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: 18px; }
+  .chrome .url { flex: 1; margin-left: 14px; background: #1b1c1a; color: #9aa0ab; font-size: 13px; padding: 6px 14px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .window iframe { display: block; width: 100%; height: min(680px, 78vh); border: 0; background: #fff; }
+  .cap { text-align: center; font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin: 24px auto 0; }
+  .cap.small { max-width: 46em; margin-top: 8px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 
   .say { padding-block: 120px; }
   .say p { font-size: clamp(30px, 4.2vw, 52px); line-height: 1.16; letter-spacing: -0.035em; font-weight: 600; max-width: 21em; margin: 0; }
@@ -152,7 +158,7 @@
     .track { grid-template-columns: repeat(4, 1fr); row-gap: 18px; }
     .hero { padding-block: 64px 40px; }
   }
-  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .seg button { padding: 8px 14px; } }
+  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 12px; } .eps button { padding: 8px 10px; } }
 </style>
 
 <nav class="top" id="nav">
@@ -174,24 +180,27 @@
     <h1>Watch it first.<br>Your feed can wait.</h1>
     <p class="sub">Tell it the last episode you watched. It reads every post on YouTube, Reddit and X for what it means, and hides anything that happens after.</p>
     <div class="cta">
-      <a class="pill fill" href="demo.html">Try the demo</a>
+      <a class="pill fill" href="#try">Try it here</a>
       <a class="pill line" href="#get">Get the extension</a>
     </div>
     <p class="meta">Free and open source. No account. Gemini Nano runs it on your computer when Chrome has it.</p>
   </section>
 
-  <section class="wrap stage" aria-label="Plot Armor on real sites">
-    <div class="seg"><div role="tablist" aria-label="Feed type">
-      <button role="tab" aria-selected="true" data-shot="youtube">YouTube</button>
-      <button role="tab" aria-selected="false" data-shot="reddit">Reddit</button>
-    </div></div>
-    <figure style="margin:0">
-      <div class="window">
-        <div class="chrome"><i></i><i></i><i></i><span class="url" id="url">youtube.com/results?search_query=severance+season+2</span></div>
-        <img id="shot" src="img/youtube.webp?v=2" width="1280" height="800" alt="">
+  <section class="wrap stage" id="try" aria-label="Try Plot Armor">
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="What filters the feed">
+        <button type="button" data-mode="off" aria-pressed="false">Nothing</button>
+        <button type="button" data-mode="keyword" aria-pressed="false">Keyword blocker</button>
+        <button type="button" data-mode="" aria-pressed="true">Plot Armor</button>
       </div>
-      <figcaption id="shotcap"></figcaption>
-    </figure>
+      <div class="seg eps" role="group" aria-label="Last episode you watched"><span>I've watched up to</span></div>
+    </div>
+    <div class="window">
+      <div class="chrome"><i></i><i></i><i></i><span class="url">testcard, a made-up site you can click around in</span></div>
+      <iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe>
+    </div>
+    <p class="cap" id="cap" role="status">Loading the demo site</p>
+    <p class="cap small">Press Show on a card, watch episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has Gemini Nano and otherwise in the cloud.</p>
   </section>
 
   <section class="say">
@@ -315,27 +324,40 @@
   const nav = document.getElementById('nav');
   addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
 
-  // Real sites, captured with a Severance shield at season 2, episode 4 (account details blurred).
-  const views = {
-    youtube: ['youtube.com/results?search_query=severance+season+2', 'A real YouTube search. The official trailer stays; the result above it talks about later episodes and is hidden.', 'YouTube search results for Severance season 2: the first result is blurred behind a card saying Spoiler hidden, talks about events after S2·E4; the official trailer below is visible.'],
-    reddit: ['reddit.com/search/?q=severance+season+2', 'A real Reddit search. A post about the show stays; three threads about later episodes are hidden.', 'Reddit search results for Severance season 2: one post is readable, three posts below it are blurred behind Spoiler hidden cards.'],
-  };
-  const shot = document.getElementById('shot'), cap = document.getElementById('shotcap'), url = document.getElementById('url');
-  const tabs = [...document.querySelectorAll('[data-shot]')];
-  const pick = (b) => {
-    tabs.forEach((t) => { t.setAttribute('aria-selected', String(t === b)); t.tabIndex = t === b ? 0 : -1; });
-    const [u, c, a] = views[b.dataset.shot];
-    shot.src = `img/${b.dataset.shot}.webp?v=2`; shot.alt = a; cap.textContent = c; url.textContent = u;
-  };
-  tabs.forEach((b) => {
-    b.addEventListener('click', () => pick(b));
-    b.addEventListener('keydown', (e) => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-      const t = tabs[(tabs.indexOf(b) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      t.focus(); pick(t);
-    });
+  // The try-it window: the demo site with the extension's own content script running inside it.
+  const win = document.getElementById('win'), capEl = document.getElementById('cap'), epsBox = document.querySelector('.eps');
+  let mode = '', episode = 4;
+  const modeBtns = [...document.querySelectorAll('[data-mode]')];
+  const epBtns = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: `E${n}` });
+    b.setAttribute('aria-label', `Episode ${n}`);
+    b.onclick = () => { episode = n; paintCtl(); win.contentWindow.postMessage({ pa: 'episode', value: n }, location.origin); };
+    epsBox.append(b);
+    return b;
   });
-  pick(tabs[0]);
+  function paintCtl() {
+    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    epBtns.forEach((b, i) => { b.setAttribute('aria-pressed', String(i + 1 === episode)); b.disabled = !!mode; });
+  }
+  modeBtns.forEach((b) => (b.onclick = () => {
+    if (b.dataset.mode === mode) return;
+    mode = b.dataset.mode;
+    paintCtl();
+    let tab = 'videos';
+    try { tab = win.contentDocument.querySelector('.tabs .on')?.dataset.tab ?? tab; } catch {}
+    win.contentWindow.location.replace(`demo.html?embed=1&tab=${tab}&ep=${episode}${mode ? `&mode=${mode}` : ''}`);
+  }));
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== win.contentWindow || e.data?.pa !== 'state') return;
+    const { hidden, total, pending } = e.data;
+    if (!mode && e.data.episode && e.data.episode !== episode) { episode = e.data.episode; paintCtl(); } // moved inside the window
+    const text = pending ? 'Checking posts'
+      : mode === 'off' ? `Nothing is hidden. ${total} posts, spoilers included.`
+      : mode === 'keyword' ? `The keyword blocker hid ${hidden} of ${total}, trailers and old episodes too.`
+      : `Plot Armor hid ${hidden} of ${total} for someone who has seen episode ${episode}.`;
+    if (capEl.textContent !== text) capEl.textContent = text;
+  });
+  paintCtl();
 
   // The statement darkens word by word as it scrolls through the screen.
   const say = document.getElementById('say');

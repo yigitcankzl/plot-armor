@@ -1,0 +1,87 @@
+// Runs the extension's own content script inside the demo page (?embed=1, the window on the landing page), so people
+// can try it without installing anything. This file only stands in for the extension APIs around it:
+// - sample posts: verdicts recorded from real runs of the extension at every episode (so visitors don't burn the quota)
+// - posts you type: judged live through the same engine page (Firebase AI Logic)
+import { DEMO_TITLE } from '../../shared/demo-show';
+import type { FeedItem, Shield } from '../../shared/types';
+import { RECORDED } from './recorded';
+
+const embedParams = new URLSearchParams(location.search);
+export const clampEp = (n: number) => Math.min(7, Math.max(1, n || 4));
+let episode = clampEp(Number(embedParams.get('ep')));
+export const currentEpisode = () => episode;
+
+const shieldAt = (n: number): Shield => ({ id: 'demo', title: DEMO_TITLE, season: 1, episode: n, active: true, profile: RECORDED[n].profile });
+const store: Record<string, unknown> = { cloudOk: true, showPanel: false, shields: [shieldAt(episode)] };
+type Change = Record<string, { newValue: unknown }>;
+const listeners: ((c: Change) => void)[] = [];
+async function set(o: Record<string, unknown>) {
+  Object.assign(store, o);
+  const c: Change = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { newValue: v }]));
+  listeners.forEach((l) => l(c));
+}
+export async function setEpisode(n: number) {
+  episode = clampEp(n);
+  await set({ shields: [shieldAt(episode)] });
+}
+
+// Live engine: the hosted engine page in a hidden frame, created on the first typed post.
+let engineReady: Promise<(method: string, params: unknown) => Promise<any>> | null = null;
+function engine() {
+  return (engineReady ??= new Promise((ok) => {
+    const f = document.createElement('iframe');
+    f.src = 'engine.html';
+    f.allow = 'language-model';
+    f.hidden = true;
+    const waiting = new Map<number, (r: any) => void>();
+    let id = 0;
+    addEventListener('message', (e) => {
+      if (e.source !== f.contentWindow) return;
+      if (e.data?.ready) ok((method, params) => new Promise((done) => {
+        waiting.set(++id, done);
+        setTimeout(done, 60_000, { ok: false, error: 'engine timeout' });
+        f.contentWindow!.postMessage({ id, method, params }, location.origin);
+      }));
+      else waiting.get(e.data?.id)?.(e.data);
+    });
+    document.body.append(f);
+  }));
+}
+
+/** A sample post's recorded verdict; null for anything typed by the visitor. */
+function recorded(text: string) {
+  if (/\byou · (just )?now\b/i.test(text)) return null;
+  return RECORDED[episode].items.filter((r) => text.includes(r.t)).sort((a, b) => b.t.length - a.t.length)[0] ?? null;
+}
+
+async function sendMessage(msg: any): Promise<unknown> {
+  if (msg.type === 'protect') {
+    await setEpisode(msg.shield.episode);
+    return { ok: true };
+  }
+  if (msg.type !== 'engine') return undefined; // stats: no counters here
+  const p = msg.params;
+  if (msg.method === 'judge') {
+    const items = p.items as FeedItem[];
+    const live = items.filter((it) => !recorded(it.text));
+    const answer = live.length ? await (await engine())('judge', { ...p, items: live }) : null;
+    if (answer && !answer.ok) return answer;
+    const liveBy = new Map<string, any>((answer?.result.verdicts ?? []).map((v: any) => [v.key, v]));
+    return {
+      ok: true,
+      result: {
+        source: live.length === items.length ? answer.result.source : 'recorded',
+        verdicts: items.map((it) => liveBy.get(it.key) ?? { key: it.key, spoiler: recorded(it.text)!.s === 'text', why: 'recorded' }),
+      },
+    };
+  }
+  if (msg.method === 'judgeImage') return { ok: true, result: { spoiler: recorded(p.text)?.s === 'image', why: 'recorded', source: 'recorded', sentBytes: 0 } };
+  return { ok: false, error: 'not available here' };
+}
+
+const api = {
+  storage: { local: { get: async (k: string | string[]) => Object.fromEntries([k].flat().map((x) => [x, store[x]])), set }, onChanged: { addListener: (l: (c: Change) => void) => listeners.push(l) } },
+  runtime: { sendMessage },
+};
+(window as any).chrome = Object.assign((window as any).chrome ?? {}, api);
+await import('../../extension/src/content');
