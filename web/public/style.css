@@ -38,3 +38,7 @@ img.thumb { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; obj
 .comment { padding: 10px 0 10px 14px; border-left: 2px solid #2a2f3a; margin: 8px 0 0 6px; }
 .comment b { font-size: 13px; } .comment b span { color: var(--muted); font-weight: 400; }
 .comment p { margin: 3px 0 0; }
+
+.card .meta { display: flex; gap: 10px; align-items: flex-start; }
+.card .meta .avatar { flex: none; width: 34px; height: 34px; margin-top: 8px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #0b0d12; }
+.card .meta > div { min-width: 0; }

@@ -61,7 +61,7 @@ export const DEMO_MATCH = 'Marrow Bay FC vs Harbor City';
 export const DEMO_MATCH_FEED: { title: string; channel: string; spoiler: boolean; art?: 'score' }[] = [
   { title: 'Marrow Bay FC vs Harbor City: team news and how to watch tonight', channel: 'Matchday Live', spoiler: false },
   { title: 'Marrow Bay FC 3–1 Harbor City | All goals and highlights', channel: 'League Highlights', spoiler: true },
-  { title: 'Late red card turns the derby upside down', channel: 'r/MarrowBayFC', spoiler: true },
+  { title: 'Late red card turns the derby upside down', channel: 'Marrow Bay FC fans', spoiler: true },
   { title: 'Harbor City fans react at full time', channel: 'Fan Cam', spoiler: true, art: 'score' },
   { title: 'Marrow Bay FC season preview: five players to watch', channel: 'Tactics Board', spoiler: false },
 ];

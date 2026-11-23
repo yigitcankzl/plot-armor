@@ -39,19 +39,63 @@ function art(kind: string): string {
   return c.toDataURL('image/png');
 }
 
+// Look-only thumbnails in the style of a video site (big words + emoji + duration). No data-ss-thumb:
+// the extension does not send these to the image check, so the demo stays inside the free tier.
+const COVERS: [string, string, string][] = [
+  ['Hollow Tide — Official', 'OFFICIAL TRAILER', '🌊'], ['15-minute', '15 MIN RAMEN', '🍜'], ['ELI IS ALIVE', 'NO WAY', '😱'],
+  ['Hollow Tide 1x02', 'EP 2 RECAP', '🔦'], ['I rebuilt my desk', '$200 DESK', '🖥️'], ['The storm episode', 'RIP', '😭'],
+  ['Hollow Tide finale', 'FINALE EXPLAINED', '🗼'], ['Mark Reed', 'HARBOR LIGHTS', '🎸'], ['Episode 4 review', 'EP 4 REVIEW', '⛵'],
+  ["Wren's first words", 'SHE SPOKE', '🤯'], ['Best budget running', 'TOP 5 SHOES', '👟'], ['Dr. Ilse Hart', 'THE VILLAIN', '🩺'],
+  ['How Hollow Tide built', 'REAL SET', '🏗️'], ['Nora Ephron', 'RANKED', '🎬'], ['Hollow Tide renewed', 'SEASON 2!', '🎉'],
+  ['The Tidewater Company', 'THEORY', '🏭'], ['Amos Reed actor', 'GOODBYE', '🎙️'], ['Learn the 12-bar', '12-BAR BLUES', '🎹'],
+  ["She's her MOM", 'HER MOM?!', '😳'], ["Hollow Tide: every clue", 'EVERY CLUE', '🖍️'], ['Why the sea wall', 'BRAVEST ENDING', '🌊'],
+  ['Tide tables', 'TIDE TABLES', '🦀'], ["Nora and Eli's reunion", 'REUNION', '🫂'], ['Marrow Bay filming', 'VISIT IT', '📍'],
+  ['Marrow Bay FC vs Harbor City: team news', 'TEAM NEWS', '📋'], ['Marrow Bay FC 3–1', 'ALL GOALS', '⚽'],
+  ['Late red card', 'RED CARD', '🟥'], ['Marrow Bay FC season preview', '5 TO WATCH', '🔭'],
+];
+function cover(title: string, i: number): string {
+  const [, words, emoji] = COVERS.find(([k]) => title.startsWith(k)) ?? ['', title.split(/\s+/).slice(0, 2).join(' ').toUpperCase(), '▶'];
+  const c = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
+  const g = c.getContext('2d')!;
+  const h = hue(title);
+  const bg = g.createLinearGradient(0, 0, 640, 360);
+  bg.addColorStop(0, `hsl(${h} 55% 42%)`);
+  bg.addColorStop(1, `hsl(${(h + 50) % 360} 60% 16%)`);
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 640, 360);
+  g.globalAlpha = 0.18; // soft light from one corner
+  g.fillStyle = '#fff';
+  g.beginPath(); g.arc(560, 40, 220, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+  g.font = '150px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.fillText(emoji, 600, 170);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = '900 64px system-ui, sans-serif';
+  g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.55)'; g.fillStyle = '#fff';
+  const lines = words.length > 11 ? words.split(' ') : [words];
+  lines.slice(0, 2).forEach((t, k) => { const y = 250 + k * 70 - (lines.length > 1 ? 70 : 0); g.strokeText(t, 34, y); g.fillText(t, 34, y); });
+  const dur = `${(i * 7) % 40 + 3}:${String((i * 23) % 60).padStart(2, '0')}`;
+  g.font = '600 26px system-ui, sans-serif';
+  const w = g.measureText(dur).width + 20;
+  g.fillStyle = 'rgba(0,0,0,.78)'; g.beginPath(); g.roundRect(640 - w - 14, 360 - 50, w, 36, 6); g.fill();
+  g.fillStyle = '#fff'; g.fillText(dur, 640 - w - 4, 360 - 23);
+  return c.toDataURL('image/jpeg', 0.86);
+}
+
 function card(v: { title: string; channel: string; art?: string }, i: number) {
   const a = document.createElement('a');
   a.href = `#video-${i}`;
   a.className = 'card';
   a.dataset.ssItem = '';
-  const h = hue(v.title);
-  a.innerHTML = v.art
-    ? '<img class="thumb" data-ss-thumb alt="">'
-    : `<div class="thumb" style="background:linear-gradient(135deg,hsl(${h} 45% 35%),hsl(${(h + 60) % 360} 50% 18%))"></div>`;
-  if (v.art) a.querySelector('img')!.src = art(v.art);
-  a.insertAdjacentHTML('beforeend', '<div class="meta"><h3></h3><p></p></div>');
+  a.innerHTML = v.art ? '<img class="thumb" data-ss-thumb alt="">' : '<img class="thumb" alt="">';
+  a.querySelector('img')!.src = v.art ? art(v.art) : cover(v.title, i);
+  a.insertAdjacentHTML('beforeend', '<div class="meta"><span class="avatar"></span><div><h3></h3><p></p></div></div>');
+  const av = a.querySelector<HTMLElement>('.avatar')!;
+  av.textContent = v.channel.replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  av.style.background = `hsl(${hue(v.channel)} 55% 62%)`;
   a.querySelector('h3')!.textContent = v.title;
-  a.querySelector('p')!.textContent = `${v.channel} · ${(i * 37) % 900 + 12}K views`;
+  a.querySelector('p')!.textContent = `${v.channel} · ${(i * 37) % 900 + 12}K views · ${(i % 6) + 1} days ago`;
   return a;
 }
 
