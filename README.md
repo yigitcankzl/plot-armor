@@ -5,7 +5,7 @@
 ![Demo feed with spoilers hidden](assets/feed.png)
 
 ## Try it in 3 steps
-1. Install the extension: Chrome Web Store link _(pending review)_ — or download this repo, run `npm install && npm run build:prod`, then Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `extension/dist`.
+1. Install the extension: Chrome Web Store link _(pending review)_ — or download [plot-armor.zip](https://buildhybrid-spoiler.web.app/plot-armor.zip) from the site (https://buildhybrid-spoiler.web.app), unzip it and load it unpacked; or build it from this repo: run `npm install && npm run build:prod`, then Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `extension/dist`.
 2. Click the extension icon → **Try it on the demo feed** (no account needed). It opens https://buildhybrid-spoiler.web.app/demo.html with a fictional show ("Hollow Tide", watched up to episode 4) and a fictional match.
 3. If the popup says **Cloud (no on-device AI)**, either click **Allow cloud checks**, or **Enable on-device AI** on a machine that can run Gemini Nano (desktop Chrome, 22 GB free disk, GPU with more than 4 GB VRAM or 16 GB RAM).
 
