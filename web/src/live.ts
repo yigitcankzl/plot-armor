@@ -48,11 +48,10 @@ function engine() {
   }));
 }
 
-/** A sample post's recorded verdict; null for anything typed by the visitor. */
-function recorded(text: string) {
-  if (/\byou · (just )?now\b/i.test(text)) return null;
-  return RECORDED[episode].items.filter((r) => text.includes(r.t)).sort((a, b) => b.t.length - a.t.length)[0] ?? null;
-}
+const typed = (text: string) => /\byou · (just )?now\b/i.test(text); // only these go to a model
+/** A sample post's recorded verdict. Unknown = covered, never a model call. */
+const recorded = (text: string) =>
+  RECORDED[episode].items.filter((r) => text.includes(r.t)).sort((a, b) => b.t.length - a.t.length)[0]?.s ?? 'text';
 
 async function sendMessage(msg: any): Promise<unknown> {
   if (msg.type === 'protect') {
@@ -63,19 +62,21 @@ async function sendMessage(msg: any): Promise<unknown> {
   const p = msg.params;
   if (msg.method === 'judge') {
     const items = p.items as FeedItem[];
-    const live = items.filter((it) => !recorded(it.text));
+    const live = items.filter((it) => typed(it.text));
     const answer = live.length ? await (await engine())('judge', { ...p, items: live }) : null;
     if (answer && !answer.ok) return answer;
     const liveBy = new Map<string, any>((answer?.result.verdicts ?? []).map((v: any) => [v.key, v]));
     return {
       ok: true,
       result: {
-        source: live.length === items.length ? answer.result.source : 'recorded',
-        verdicts: items.map((it) => liveBy.get(it.key) ?? { key: it.key, spoiler: recorded(it.text)!.s === 'text', why: 'recorded' }),
+        source: 'recorded',
+        verdicts: items.map((it) => (typed(it.text)
+          ? { ...(liveBy.get(it.key) ?? { key: it.key, spoiler: true, why: 'not judged' }), source: answer.result.source }
+          : { key: it.key, spoiler: recorded(it.text) === 'text', why: 'recorded' })),
       },
     };
   }
-  if (msg.method === 'judgeImage') return { ok: true, result: { spoiler: recorded(p.text)?.s === 'image', why: 'recorded', source: 'recorded', sentBytes: 0 } };
+  if (msg.method === 'judgeImage') return { ok: true, result: { spoiler: recorded(p.text) === 'image', why: 'recorded', source: 'recorded', sentBytes: 0 } };
   return { ok: false, error: 'not available here' };
 }
 

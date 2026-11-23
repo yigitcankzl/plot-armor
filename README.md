@@ -67,6 +67,10 @@ Hand-written sets: three runs on Nov 18 and one on Nov 21 (with the episode-mark
 
 ![Recap](assets/recap.png)
 
+The cloud side uses `gemini-3.5-flash-lite`; when its free quota runs out or it is overloaded, `gemini-3.1-flash-lite` answers. Measured on the same 98 real titles on 2026-11-24, the second model alone caught 53–55 of 57 and hid 2–3 of 41 (3 runs, two prompt versions).
+
+The window on the [landing page](https://buildhybrid-spoiler.web.app) runs the extension's own content script in the page. Sample posts replay verdicts recorded once per episode (`web/src/recorded.ts`, mistakes left in); posts typed by the visitor are judged live.
+
 ## Run locally
 1. `npm install`
 2. Copy `config.example.json` → `config.json`: Firebase web config, reCAPTCHA Enterprise site key, an App Check debug token (register it in Firebase console → App Check → Manage debug tokens).

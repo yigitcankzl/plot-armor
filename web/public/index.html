@@ -53,7 +53,7 @@
   .stage { padding-bottom: 96px; }
   .ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 26px; }
   .seg { display: inline-flex; align-items: center; padding: 4px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; }
-  .seg button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+  .seg button { all: unset; cursor: pointer; white-space: nowrap; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
   .seg button:hover { color: var(--ink); }
   .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
   .seg button[data-mode=""][aria-pressed="true"], .eps button[aria-pressed="true"] { background: var(--brand); color: var(--ink); }
@@ -158,7 +158,7 @@
     .track { grid-template-columns: repeat(4, 1fr); row-gap: 18px; }
     .hero { padding-block: 64px 40px; }
   }
-  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 12px; } .eps button { padding: 8px 10px; } }
+  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 11px; font-size: 14px; } .eps button { padding: 8px 10px; } }
 </style>
 
 <nav class="top" id="nav">
@@ -353,7 +353,7 @@
     if (!mode && e.data.episode && e.data.episode !== episode) { episode = e.data.episode; paintCtl(); } // moved inside the window
     const text = pending ? 'Checking posts'
       : mode === 'off' ? `Nothing is hidden. ${total} posts, spoilers included.`
-      : mode === 'keyword' ? `The keyword blocker hid ${hidden} of ${total}, trailers and old episodes too.`
+      : mode === 'keyword' ? `The keyword blocker hid ${hidden} of ${total}. It can't tell old episodes from new ones.`
       : `Plot Armor hid ${hidden} of ${total} for someone who has seen episode ${episode}.`;
     if (capEl.textContent !== text) capEl.textContent = text;
   });

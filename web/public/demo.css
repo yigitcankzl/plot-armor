@@ -92,3 +92,8 @@ html.ss-on .no-ext, html[data-ss-off] .no-ext { display: none; }
 .embed :is(.made, .out, .matchday, .no-ext, .note) { display: none; }
 .embed .bar { height: 56px; }
 .embed .side { top: 56px; }
+.embed .shell { grid-template-columns: 196px minmax(0, 1fr); }
+.embed .brand { width: 172px; }
+.embed .grid { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 14px; }
+.embed .lede { margin-bottom: 14px; }
+@media (max-width: 860px) { .embed .bar { height: auto; } .embed .shell { grid-template-columns: 1fr; } .embed .side { padding: 6px; } }

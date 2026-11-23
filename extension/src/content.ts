@@ -191,11 +191,11 @@ async function judgeText() {
   try {
     const r = await engine('judge', { profile: a.shield.profile, items: batch.map((b) => b.item), allowCloud: cloudOk });
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
-    const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string }[]; source: string };
+    const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string; source?: string }[]; source: string };
     let hidden = 0;
     vs.forEach((v, i) => {
       const b = batch[i];
-      const j: Judged = { spoiler: v.spoiler, source, by: 'text' };
+      const j: Judged = { spoiler: v.spoiler, source: v.source ?? source, by: 'text' };
       if (v.spoiler) console.debug('[Plot Armor] hidden:', v.why); // model's reason stays out of the UI: it could spoil
       // Safe for this shield but it also mentions another one ("Marrow Bay" the town vs "Marrow Bay FC"): ask that one too.
       if (!v.spoiler && b.rest.length) return queue.push({ ...b, a: b.rest[0], rest: b.rest.slice(1) });

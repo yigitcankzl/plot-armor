@@ -185,6 +185,7 @@ if (ep) document.getElementById('now')!.textContent = `${DEMO_TITLE} S1E${watch}
 openTab(query.get('tab') ?? 'videos');
 
 if (embed) {
+  document.querySelector('.matchday')?.remove(); // one show only in the window
   document.documentElement.classList.add('embed');
   const live = query.get('mode') ? null : await import('./live');
   // Stay inside the window: keep the mode and episode when a link reloads the page, ignore dead card links.
