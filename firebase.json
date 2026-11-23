@@ -4,7 +4,30 @@
     "headers": [
       {
         "source": "/engine.html",
-        "headers": [{ "key": "Content-Security-Policy", "value": "frame-ancestors 'self' chrome-extension:" }]
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self' chrome-extension:"
+          }
+        ]
+      },
+      {
+        "source": "/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
   }
