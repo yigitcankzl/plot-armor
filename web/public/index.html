@@ -7,270 +7,355 @@
 <link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #0d1422;      /* night sea */
-    --deep: #131c2e;     /* raised surfaces */
-    --line: #26324a;
-    --frost: #e9eef6;    /* text */
-    --mist: #93a0b8;     /* secondary text */
-    --brand: #8ea8ff;    /* Plot Armor periwinkle */
-    --device: #39d98a;   /* checked on this device */
-    --cloud: #ffc46b;    /* checked in the cloud */
+    --paper: #fafaf8;
+    --paper-2: #f2f2ef;
+    --ink: #161616;
+    --ink-2: #5d5d5a;
+    --hair: #e3e3df;
+    --night: #121316;
+    --night-2: #1c1d22;
+    --brand: #b9c8ff;      /* Plot Armor periwinkle, light: pill fills */
+    --brand-deep: #4b63e6; /* text links on paper */
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--ink); color: var(--frost); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  a { color: var(--brand); }
-  :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-  h1, h2, h3 { font-family: "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.02em; margin: 0; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--brand-deep); }
+  :focus-visible { outline: 3px solid var(--brand-deep); outline-offset: 3px; border-radius: 8px; }
+  h1, h2, h3 { margin: 0; letter-spacing: -0.035em; font-weight: 700; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-inline: 24px; }
+  .pill { display: inline-block; padding: 13px 26px; border-radius: 999px; font-weight: 600; font-size: 17px; text-decoration: none; transition: background .15s, border-color .15s; }
+  .pill.fill { background: var(--brand); color: #0d1330; }
+  .pill.fill:hover { background: #a6b9ff; }
+  .pill.line { color: var(--ink); border: 1.5px solid #c9c9c4; }
+  .pill.line:hover { border-color: var(--ink); }
+  .pill.sm { padding: 8px 18px; font-size: 15px; }
 
-  /* top bar */
-  .top { display: flex; align-items: center; gap: 12px; padding-block: 22px; }
-  .top img { width: 34px; height: 34px; }
-  .top b { font-family: "Bricolage Grotesque", sans-serif; font-size: 21px; font-weight: 700; flex: 1; }
-  .top a { color: var(--mist); text-decoration: none; font-size: 15px; }
-  .top a:hover { color: var(--frost); }
+  nav.top { position: sticky; top: 0; z-index: 10; background: rgba(250, 250, 248, .82); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; }
+  nav.top.scrolled { border-bottom-color: var(--hair); }
+  nav.top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+  .brand img { width: 30px; height: 30px; }
+  .links { display: flex; gap: 26px; margin: 0 auto; }
+  .links a { color: var(--ink-2); text-decoration: none; font-size: 15px; }
+  .links a:hover { color: var(--ink); }
 
-  /* hero */
-  .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; padding-block: 48px 72px; }
-  .hero h1 { font-size: clamp(42px, 5.6vw, 72px); line-height: 1.02; font-weight: 800; }
-  .hero p { font-size: 19px; color: var(--mist); max-width: 34em; margin: 22px 0 30px; }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; font-weight: 650; text-decoration: none; font-size: 16px; }
-  .btn.main { background: var(--brand); color: #0b1020; }
-  .btn.main:hover { background: #a9bdff; }
-  .btn.alt { color: var(--frost); border: 1.5px solid var(--line); }
-  .btn.alt:hover { border-color: var(--mist); }
-  .note { font-size: 14px; color: var(--mist); margin-top: 14px; }
-  .shot { border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); width: 100%; height: auto; display: block; }
-  .shot-cap { font-size: 14px; color: var(--mist); margin-top: 10px; }
+  .hero { text-align: center; padding-block: 96px 56px; }
+  .kicker { font-size: 21px; color: var(--ink-2); font-weight: 500; margin: 0 0 18px; }
+  .hero h1 { font-size: clamp(46px, 8.4vw, 104px); line-height: .98; letter-spacing: -0.05em; }
+  .hero .sub { font-size: clamp(19px, 2vw, 23px); color: var(--ink-2); max-width: 30em; margin: 26px auto 34px; }
+  .hero .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+  .hero .meta { font-size: 15px; color: var(--ink-2); margin-top: 18px; }
 
-  /* the episode line: the one memorable thing */
-  .line-sec { padding: 72px 0; border-top: 1px solid var(--line); }
-  .line-sec h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; max-width: 18em; }
-  .line-sec > .wrap > p { color: var(--mist); max-width: 40em; margin: 14px 0 34px; }
-  .track { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
-  .ep { position: relative; display: flex; flex-direction: column; }
-  .ep .num { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 15px; color: var(--mist); padding: 0 0 10px 2px; }
-  .ep.seen .num { color: var(--frost); }
-  .bar { height: 6px; border-radius: 3px; background: var(--line); }
+  .stage { padding-bottom: 96px; }
+  .seg { display: flex; justify-content: center; margin-bottom: 26px; }
+  .seg div { display: inline-flex; padding: 4px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; }
+  .seg button { all: unset; cursor: pointer; padding: 8px 20px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+  .seg button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .seg button:focus-visible { outline: 3px solid var(--brand-deep); }
+  .window { max-width: 1040px; margin: 0 auto; border-radius: 14px; background: #202227; box-shadow: 0 40px 90px -20px rgba(20, 22, 40, .45), 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
+  .chrome { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #2a2c32; }
+  .chrome i { width: 12px; height: 12px; border-radius: 50%; background: #4a4d55; }
+  .chrome .url { flex: 1; margin-left: 14px; background: #1b1c20; color: #9aa0ab; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
+  .window img { display: block; width: 100%; height: auto; }
+  .stage figcaption { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: 18px; }
+
+  .say { padding-block: 120px; }
+  .say p { font-size: clamp(30px, 4.2vw, 52px); line-height: 1.16; letter-spacing: -0.035em; font-weight: 600; max-width: 21em; margin: 0; }
+  .say span { color: #cfcfca; transition: color .25s; }
+  .say span.on { color: var(--ink); }
+
+  .dark { background: radial-gradient(900px 500px at 50% 0%, #23262f, var(--night)); color: #f2f2f0; padding-block: 120px; }
+  .dark h2 { font-size: clamp(36px, 5vw, 64px); line-height: 1.02; text-align: center; letter-spacing: -0.045em; }
+  .dark .lede { text-align: center; color: #a5a8b0; font-size: 20px; max-width: 32em; margin: 20px auto 56px; }
+  .track { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; }
+  .ep { display: flex; flex-direction: column; }
+  .ep .num { font-weight: 600; font-size: 14px; color: #6f737c; padding: 0 0 10px 2px; }
+  .ep.seen .num { color: #f2f2f0; }
+  .bar { height: 5px; border-radius: 3px; background: #2f323a; }
   .ep.seen .bar { background: var(--brand); }
-  .post { flex: 1; margin-top: 14px; min-height: 118px; position: relative; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 14px; font-size: 14px; line-height: 1.4; overflow: hidden; }
-  .post .who { color: var(--mist); font-size: 12.5px; margin-bottom: 4px; }
-  .post .txt { transition: filter .45s ease; }
-  .post .veil { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 10px; background: rgba(13, 20, 34, .35); opacity: 0; transition: opacity .45s ease; pointer-events: none; }
-  .post .veil b { font-size: 13.5px; } .post .veil span { font-size: 12px; color: var(--mist); }
+  .post { flex: 1; margin-top: 14px; min-height: 120px; position: relative; background: var(--night-2); border: 1px solid #2c2f37; border-radius: 14px; padding: 12px 12px 14px; font-size: 14px; line-height: 1.4; overflow: hidden; }
+  .post .who { color: #8a8e97; font-size: 12.5px; margin-bottom: 4px; }
+  .post .txt, .post .who { transition: filter .45s ease; }
+  .post .veil { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 10px; background: rgba(18, 19, 22, .3); opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+  .post .veil b { font-size: 13.5px; } .post .veil span { font-size: 12px; color: #a5a8b0; }
   .ep.ahead .post .txt, .ep.ahead .post .who { filter: blur(7px); }
   .ep.ahead .post .veil { opacity: 1; }
-  .slider { display: flex; align-items: center; gap: 16px; margin-top: 30px; flex-wrap: wrap; }
+  .slider { display: flex; align-items: center; gap: 18px; margin: 40px auto 0; max-width: 760px; flex-wrap: wrap; justify-content: center; }
   .slider label { font-weight: 600; }
   .slider input { flex: 1; min-width: 220px; accent-color: var(--brand); }
-  .slider output { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 20px; min-width: 9ch; }
-  .fine { font-size: 14px; color: var(--mist); margin-top: 14px; }
+  .slider output { font-weight: 700; font-size: 20px; min-width: 9ch; }
+  .dark .fine { text-align: center; color: #8a8e97; font-size: 14px; margin-top: 18px; }
+  .dark .fine a { color: var(--brand); }
 
-  /* how it works: a real sequence, so numbered */
-  .how { padding: 72px 0; border-top: 1px solid var(--line); }
-  .how h2, .more h2, .proof h2, .priv h2 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.12; }
-  .steps { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; counter-reset: s; }
+  .how { padding-block: 120px; }
+  .how h2, .feat h2, .priv h2, .get h2 { font-size: clamp(34px, 4.4vw, 56px); line-height: 1.04; letter-spacing: -0.045em; text-align: center; }
+  .steps { list-style: none; padding: 0; margin: 64px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px; counter-reset: s; }
   .steps li { counter-increment: s; }
-  .steps li::before { content: counter(s); display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 54px; line-height: 1; color: var(--line); margin-bottom: 12px; }
-  .steps h3 { font-size: 21px; margin-bottom: 8px; }
-  .steps p { color: var(--mist); margin: 0; }
-  .where { display: inline-block; font-size: 13px; font-weight: 650; padding: 2px 10px; border-radius: 99px; margin-top: 12px; }
-  .where.d { color: var(--device); background: rgba(57, 217, 138, .1); }
-  .where.c { color: var(--cloud); background: rgba(255, 196, 107, .1); }
-  .where.n { color: var(--frost); background: rgba(233, 238, 246, .08); }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paper-2); border: 1px solid var(--hair); font-weight: 700; margin-bottom: 18px; }
+  .get .steps li::before { background: #fff; }
+  .steps h3 { font-size: 22px; margin-bottom: 8px; letter-spacing: -0.02em; }
+  .steps p { color: var(--ink-2); margin: 0; }
+  .where { display: inline-block; font-size: 13.5px; font-weight: 600; padding: 3px 12px; border-radius: 999px; margin-top: 14px; }
+  .where.d { color: #157a49; background: #e2f6ec; }
+  .where.c { color: #8a5a0e; background: #fbefd9; }
+  .where.n { color: var(--ink-2); background: var(--paper-2); }
+  .how .fine { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: 48px; }
 
-  /* features: plain two-column list */
-  .more { padding: 72px 0; border-top: 1px solid var(--line); }
-  .feats { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 56px; margin-top: 34px; }
-  .feats h3 { font-size: 19px; margin-bottom: 4px; }
-  .feats p { margin: 0; color: var(--mist); }
+  .feat { padding-block: 120px; background: var(--paper-2); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 48px; margin-top: 64px; }
+  .grid h3 { font-size: 20px; margin-bottom: 6px; letter-spacing: -0.02em; }
+  .grid p { margin: 0; color: var(--ink-2); }
 
-  /* proof */
-  .proof { padding: 72px 0; border-top: 1px solid var(--line); }
-  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 30px; max-width: 820px; }
-  .cmp div { padding: 22px 0; border-top: 3px solid var(--line); }
-  .cmp div.us { border-top-color: var(--brand); }
-  .cmp h3 { font-size: 18px; margin-bottom: 10px; }
-  .cmp p { margin: 4px 0; color: var(--mist); }
-  .cmp strong { color: var(--frost); font-family: "Bricolage Grotesque", sans-serif; font-size: 26px; margin-right: 6px; }
-  .sites { margin-top: 28px; color: var(--mist); max-width: 46em; }
+  .res { background: var(--night); color: #f2f2f0; padding-block: 120px; text-align: center; }
+  .res h2 { font-size: clamp(34px, 4.4vw, 56px); letter-spacing: -0.045em; line-height: 1.04; }
+  .res .lede { color: #a5a8b0; font-size: 19px; max-width: 34em; margin: 20px auto 0; }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 820px; margin: 64px auto 0; }
+  .nums div { background: var(--night-2); border: 1px solid #2c2f37; border-radius: 20px; padding: 32px 24px; }
+  .nums .us { border-color: #4a5592; }
+  .nums h3 { font-size: 17px; color: #a5a8b0; font-weight: 600; letter-spacing: 0; margin-bottom: 18px; }
+  .nums b { display: block; font-size: clamp(40px, 5vw, 60px); letter-spacing: -0.04em; line-height: 1; }
+  .nums span { display: block; color: #a5a8b0; margin: 6px 0 20px; }
+  .res .fine { color: #8a8e97; font-size: 15px; max-width: 40em; margin: 36px auto 0; }
+  .res a { color: var(--brand); }
 
-  /* privacy */
-  .priv { padding: 72px 0; border-top: 1px solid var(--line); }
-  .priv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 30px; }
-  .priv h3 { font-size: 19px; margin-bottom: 8px; }
-  .priv ul { margin: 0; padding-left: 20px; color: var(--mist); }
-  .priv li { margin: 6px 0; }
+  .priv { padding-block: 120px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 900px; margin: 56px auto 0; }
+  .two div { border: 1px solid var(--hair); border-radius: 20px; padding: 28px; background: #fff; }
+  .two h3 { font-size: 20px; margin-bottom: 10px; letter-spacing: -0.02em; }
+  .two ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+  .two li { margin: 7px 0; }
+  .priv .fine { text-align: center; margin-top: 28px; }
 
-  footer { border-top: 1px solid var(--line); padding: 34px 0 54px; color: var(--mist); font-size: 15px; }
-  footer nav { display: flex; flex-wrap: wrap; gap: 22px; margin-bottom: 14px; }
-  footer a { color: var(--frost); text-decoration: none; }
-  footer a:hover { color: var(--brand); }
+  .get { padding-block: 120px; background: var(--paper-2); text-align: center; }
+  .get .steps { text-align: left; }
+  .get .cta { margin-top: 56px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  code { font-size: .92em; background: #fff; border: 1px solid var(--hair); padding: 1px 6px; border-radius: 6px; }
 
-  /* the one orchestrated moment: on load, episodes after yours frost over one by one */
-  @media (prefers-reduced-motion: no-preference) {
-    .intro .ep.ahead .post .txt, .intro .ep.ahead .post .who { filter: none; }
-    .intro .ep.ahead .post .veil { opacity: 0; }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .post .txt, .post .veil { transition: none; } }
+  footer { padding-block: 40px 60px; color: var(--ink-2); font-size: 15px; border-top: 1px solid var(--hair); }
+  footer .row { display: flex; flex-wrap: wrap; gap: 22px; margin-bottom: 12px; }
+  footer a { color: var(--ink); text-decoration: none; }
+  footer a:hover { color: var(--brand-deep); }
 
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .post .txt, .post .who, .post .veil, .say span { transition: none; } }
   @media (max-width: 900px) {
-    .hero, .priv-grid, .feats, .cmp { grid-template-columns: 1fr; }
-    .steps { grid-template-columns: 1fr; gap: 28px; }
+    .links { display: none; }
+    nav.top .wrap { justify-content: space-between; }
+    .steps, .grid, .two, .nums { grid-template-columns: 1fr; }
     .track { grid-template-columns: repeat(4, 1fr); row-gap: 18px; }
-    .hero { padding-block: 20px 56px; gap: 36px; }
+    .hero { padding-block: 64px 40px; }
   }
-  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .top a.gh { display: none; } }
+  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .seg button { padding: 8px 14px; } }
 </style>
 
-<header class="wrap top">
-  <img src="favicon.png" alt="">
-  <b>Plot Armor</b>
-  <a href="demo.html">Demo</a>
-  <a href="#how">How it works</a>
-  <a class="gh" href="https://github.com/yigitcankzl/plot-armor">Source code</a>
-</header>
+<nav class="top" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="favicon.png" alt="">Plot Armor</a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#results">Results</a>
+      <a href="#privacy">Privacy</a>
+    </div>
+    <a class="pill fill sm" href="#get">Get the extension</a>
+  </div>
+</nav>
 
 <main>
   <section class="wrap hero">
-    <div>
-      <h1>Keep watching. Your feed keeps the ending.</h1>
-      <p>Plot Armor is a Chrome extension that hides TV and sports spoilers on YouTube, Reddit and X. Tell it the last episode you watched; it reads each post for what it means and blurs anything that happens after.</p>
-      <div class="cta">
-        <a class="btn main" href="demo.html">Try it on the demo feed</a>
-        <a class="btn alt" href="#install">Get the extension</a>
-      </div>
-      <p class="note">Free. No account. Uses Gemini Nano on your computer when Chrome has it.</p>
+    <p class="kicker">Plot Armor, the spoiler blocker for Chrome.</p>
+    <h1>Watch it first.<br>Your feed can wait.</h1>
+    <p class="sub">Tell it the last episode you watched. It reads every post on YouTube, Reddit and X for what it means, and hides anything that happens after.</p>
+    <div class="cta">
+      <a class="pill fill" href="demo.html">Try the demo</a>
+      <a class="pill line" href="#get">Get the extension</a>
     </div>
+    <p class="meta">Free and open source. No account. Gemini Nano runs it on your computer when Chrome has it.</p>
+  </section>
+
+  <section class="wrap stage" aria-label="Plot Armor on three kinds of feeds">
+    <div class="seg"><div role="tablist" aria-label="Feed type">
+      <button role="tab" aria-selected="true" data-shot="videos">Videos</button>
+      <button role="tab" aria-selected="false" data-shot="posts">Posts</button>
+      <button role="tab" aria-selected="false" data-shot="forum">Forum</button>
+    </div></div>
     <figure style="margin:0">
-      <img class="shot" src="img/feed.webp" width="1280" height="800" alt="The demo feed with the extension on: a trailer and an episode 2 recap stay visible, posts about later episodes are blurred behind cards that say 'Spoiler hidden, talks about events after S1·E4', and a live panel counts the checks.">
-      <figcaption class="shot-cap">The demo feed for Hollow Tide, a made-up show, with the viewer at episode 4.</figcaption>
+      <div class="window">
+        <div class="chrome"><i></i><i></i><i></i><span class="url">buildhybrid-spoiler.web.app/demo.html</span></div>
+        <img id="shot" src="img/videos.webp" width="1280" height="800" alt="Video feed for the demo show with the viewer at episode 4: the trailer and earlier recaps are visible, later episodes are blurred behind 'Spoiler hidden' cards, and a live panel counts the checks.">
+      </div>
+      <figcaption id="shotcap">Videos: trailers and episodes you've seen stay. Everything after episode 4 is blurred.</figcaption>
     </figure>
   </section>
 
-  <section class="line-sec" id="line">
+  <section class="say">
+    <div class="wrap"><p id="say">Keyword blockers make you type every name, then hide half your feed. Plot Armor knows which episode you're on, reads each post the way a fan would, and catches "that ending 😳" even when no name is mentioned.</p></div>
+  </section>
+
+  <section class="dark" id="line">
     <div class="wrap">
-      <h2>You set the line. Everything past it stays covered.</h2>
-      <p>Posts about episodes you've seen stay readable. Posts about later ones are hidden, even when they never name the show or the episode. Move the line to see it.</p>
-      <div class="track intro" id="track"></div>
+      <h2>You set the line.<br>Everything past it stays covered.</h2>
+      <p class="lede">Posts about episodes you've seen stay readable. Posts about later ones are hidden. Move the line to see it.</p>
+      <div class="track" id="track"></div>
       <div class="slider">
         <label for="at">I've watched up to</label>
         <input id="at" type="range" min="1" max="8" value="4" step="1">
         <output id="atv" for="at">episode 4</output>
       </div>
-      <p class="fine">An illustration with posts from the demo show. In the extension the decision is made by Gemini, post by post; <a href="demo.html">the demo feed</a> runs the real thing.</p>
+      <p class="fine">An illustration with posts from the demo show. In the extension, Gemini decides post by post; <a href="demo.html">the demo</a> runs the real thing.</p>
     </div>
   </section>
 
-  <section class="how" id="how">
-    <div class="wrap">
-      <h2>How it decides</h2>
-      <ol class="steps">
-        <li>
-          <h3>You add a show</h3>
-          <p>Say where you are: "Severance, season 2, episode 4". Gemini reads the episode summaries once and learns the names to watch for and what happens after your episode.</p>
-          <span class="where c">Once per show, in the cloud</span>
-        </li>
-        <li>
-          <h3>Unrelated posts clear instantly</h3>
-          <p>Every new post starts blurred. If it has nothing to do with your shows, a name filter on your computer clears it without any AI at all.</p>
-          <span class="where n">On your computer, no AI</span>
-        </li>
-        <li>
-          <h3>Gemini Nano reads the rest</h3>
-          <p>Posts and thumbnails about your show are judged by Gemini Nano inside Chrome. Spoilers stay hidden behind a card that says where in the story they are, never what happens.</p>
-          <span class="where d">On your computer when Chrome has Nano</span>
-        </li>
-      </ol>
-      <p class="fine">No Gemini Nano on your computer? Posts about your shows can be checked by Gemini in the cloud instead, only after you allow it. Built with Firebase AI Logic hybrid inference.</p>
-    </div>
+  <section class="wrap how" id="how">
+    <h2>How it decides</h2>
+    <ol class="steps">
+      <li>
+        <h3>You add a show</h3>
+        <p>Say where you are: "Severance, season 2, episode 4". Gemini reads the episode summaries once and learns the names to watch for and what happens after your episode.</p>
+        <span class="where c">Once per show, in the cloud</span>
+      </li>
+      <li>
+        <h3>Unrelated posts clear instantly</h3>
+        <p>Every new post starts blurred. If it has nothing to do with your shows, a name filter on your computer clears it with no AI at all.</p>
+        <span class="where n">On your computer, no AI</span>
+      </li>
+      <li>
+        <h3>Gemini Nano reads the rest</h3>
+        <p>Posts and thumbnails about your show are judged by Gemini Nano inside Chrome. A hidden post says where in the story it is, never what happens.</p>
+        <span class="where d">On your computer when Chrome has Nano</span>
+      </li>
+    </ol>
+    <p class="fine">No Gemini Nano on your computer? Posts about your shows can be checked by Gemini in the cloud instead, only after you allow it. Built with Firebase AI Logic hybrid inference.</p>
   </section>
 
-  <section class="more">
+  <section class="feat" id="features">
     <div class="wrap">
-      <h2>It also</h2>
-      <div class="feats">
-        <div><h3>Checks thumbnails</h3><p>A gravestone or a scoreboard in a thumbnail gives away as much as a title. Pictures get their own look.</p></div>
+      <h2>Small things that matter</h2>
+      <div class="grid">
+        <div><h3>Checks thumbnails</h3><p>A gravestone or a scoreboard in a thumbnail gives away as much as a title.</p></div>
         <div><h3>Notices what you're watching</h3><p>Open episode 5 and it asks whether to move your line there. It never moves it on its own.</p></div>
         <div><h3>Hides match results</h3><p>Watching the game later? Scores, goals and red cards stay hidden until you mark it watched.</p></div>
-        <div><h3>Catches you up</h3><p>"Where was I?" writes a recap from the episodes you've already seen, and stops exactly there.</p></div>
+        <div><h3>Catches you up</h3><p>"Where was I?" writes a recap from the episodes you've already seen, and stops right there.</p></div>
         <div><h3>Shows its work</h3><p>A small panel on the page counts what was checked, where, and how many bytes of your feed left the computer.</p></div>
         <div><h3>Takes corrections</h3><p>Every hidden post has Show and Not a spoiler. Your call always wins.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="proof">
+  <section class="res" id="results">
     <div class="wrap">
       <h2>Tested on real titles</h2>
-      <p class="sites">We collected 141 real YouTube titles from Severance searches, labelled them by hand for a viewer at season 2, episode 4, and only then ran the check. Ambiguous titles were left out.</p>
-      <div class="cmp">
-        <div class="us"><h3>Plot Armor</h3><p><strong>88–96%</strong>of spoilers caught</p><p><strong>0–2%</strong>of safe titles hidden</p></div>
-        <div><h3>A keyword blocker</h3><p><strong>100%</strong>of spoilers caught</p><p><strong>100%</strong>of safe titles hidden</p></div>
+      <p class="lede">141 real YouTube titles from Severance searches, labelled by hand for a viewer at season 2, episode 4, before the check ran.</p>
+      <div class="nums">
+        <div class="us"><h3>Plot Armor</h3><b>88–96%</b><span>of spoilers caught</span><b>0–2%</b><span>of safe titles hidden</span></div>
+        <div><h3>A keyword blocker</h3><b>100%</b><span>of spoilers caught</span><b>100%</b><span>of safe titles hidden</span></div>
       </div>
-      <p class="sites">Three runs, with the cloud model; every title says "Severance", so the keyword blocker hides the whole feed. Also checked by hand on live YouTube, Reddit and X search results. <a href="eval.html">Run the eval yourself</a>.</p>
+      <p class="fine">Three runs with the cloud model; 43 ambiguous titles left out. Every title says "Severance", so the keyword blocker hides the whole feed. Also checked by hand on live YouTube, Reddit and X search results. <a href="eval.html">Run the eval yourself</a>.</p>
     </div>
   </section>
 
-  <section class="priv">
-    <div class="wrap">
-      <h2>What leaves your computer</h2>
-      <div class="priv-grid">
-        <div>
-          <h3>Stays on your computer</h3>
-          <ul>
-            <li>Your shows and how far you've watched</li>
-            <li>Every post that isn't about your shows</li>
-            <li>Posts about your shows too, when Chrome has Gemini Nano</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Goes to Gemini in the cloud</h3>
-          <ul>
-            <li>The show name and your episode, once, to learn the story</li>
-            <li>Posts about your shows, only without Gemini Nano and only after you allow it</li>
-          </ul>
-        </div>
+  <section class="wrap priv" id="privacy">
+    <h2>What leaves your computer</h2>
+    <div class="two">
+      <div>
+        <h3>Stays on your computer</h3>
+        <ul>
+          <li>Your shows and how far you've watched</li>
+          <li>Every post that isn't about your shows</li>
+          <li>Posts about your shows too, when Chrome has Gemini Nano</li>
+        </ul>
       </div>
-      <p class="fine"><a href="privacy.html">Read the privacy policy</a></p>
+      <div>
+        <h3>Goes to Gemini in the cloud</h3>
+        <ul>
+          <li>The show name and your episode, once, to learn the story</li>
+          <li>Posts about your shows, only without Gemini Nano and only after you allow it</li>
+        </ul>
+      </div>
     </div>
+    <p class="fine"><a href="privacy.html">Read the privacy policy</a></p>
   </section>
 
-  <section class="how" id="install">
+  <section class="get" id="get">
     <div class="wrap">
-      <h2>Get the extension</h2>
+      <h2>Get Plot Armor</h2>
       <ol class="steps">
-        <li><h3>Download</h3><p><a href="plot-armor.zip" download>plot-armor.zip</a>, then unzip it. A Chrome Web Store listing is on the way.</p></li>
+        <li><h3>Download</h3><p>Get <a href="plot-armor.zip" download>plot-armor.zip</a> and unzip it. A Chrome Web Store listing is on the way.</p></li>
         <li><h3>Load it in Chrome</h3><p>Open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked and pick the unzipped folder.</p></li>
         <li><h3>Try the demo</h3><p>Click the Plot Armor icon, then Try it on the demo feed. No login, no keys.</p></li>
       </ol>
+      <div class="cta">
+        <a class="pill fill" href="plot-armor.zip" download>Download plot-armor.zip</a>
+        <a class="pill line" href="demo.html">Open the demo</a>
+      </div>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <nav>
-      <a href="demo.html">Demo feed</a>
+    <div class="row">
+      <a href="demo.html">Demo</a>
       <a href="eval.html">Eval</a>
       <a href="setup.html">Turn on Gemini Nano</a>
       <a href="privacy.html">Privacy</a>
       <a href="https://github.com/yigitcankzl/plot-armor">Source code</a>
-    </nav>
+    </div>
     Built with Firebase AI Logic and Gemini Nano for #BuildHybridAI 2026. Hollow Tide and everyone in it are made up.
   </div>
 </footer>
 
 <script>
+  const nav = document.getElementById('nav');
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+
+  // Feed type switch: real screenshots of the demo's three tabs.
+  const caps = {
+    videos: "Videos: trailers and episodes you've seen stay. Everything after episode 4 is blurred.",
+    posts: 'Posts: "so the doctor was behind everything??" names nobody, and is still hidden on a page about the show.',
+    forum: 'Forum: in an episode 4 thread, comments from people further ahead disappear.',
+  };
+  const alts = {
+    videos: 'Video feed for the demo show: trailer and earlier recaps visible, later episodes blurred behind Spoiler hidden cards.',
+    posts: 'Short posts about the demo show: some readable, others blurred behind Spoiler hidden cards.',
+    forum: 'An episode 4 discussion thread: most comments readable, a few blurred as spoilers.',
+  };
+  const shot = document.getElementById('shot'), cap = document.getElementById('shotcap');
+  const tabs = [...document.querySelectorAll('[data-shot]')];
+  const pick = (b) => {
+    tabs.forEach((t) => { t.setAttribute('aria-selected', String(t === b)); t.tabIndex = t === b ? 0 : -1; });
+    shot.src = `img/${b.dataset.shot}.webp`; shot.alt = alts[b.dataset.shot]; cap.textContent = caps[b.dataset.shot];
+  };
+  tabs.forEach((b) => {
+    b.addEventListener('click', () => pick(b));
+    b.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      const t = tabs[(tabs.indexOf(b) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      t.focus(); pick(t);
+    });
+  });
+  pick(tabs[0]);
+
+  // The statement darkens word by word as it scrolls through the screen.
+  const say = document.getElementById('say');
+  say.innerHTML = say.textContent.split(/(\s+)/).map((w) => (w.trim() ? `<span>${w}</span>` : w)).join('');
+  const words = [...say.querySelectorAll('span')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function paint() {
+    const r = say.getBoundingClientRect();
+    const t = reduce ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.85 - r.top) / (r.height + innerHeight * 0.35)));
+    const n = Math.round(t * words.length);
+    words.forEach((w, i) => w.classList.toggle('on', i < n));
+  }
+  addEventListener('scroll', paint, { passive: true }); paint();
+
   // The episode line (illustration only): posts after the chosen episode are covered.
   const posts = [
     ['Recap Room', 'Hollow Tide 1x01 recap: Nora comes home to the lighthouse'],
-    ['@priya_r', "Who is the silent girl sleeping in the lighthouse?? episode 2 got me"],
+    ['@priya_r', 'Who is the silent girl sleeping in the lighthouse?? episode 2 got me'],
     ['Theory Tide', 'The Tidewater Company is the real monster, theories after episode 3'],
     ['Recap Room', 'Episode 4 review: Nora finally finds the boat'],
     ['Couch Critics', 'ELI IS ALIVE?! my reaction'],
@@ -279,13 +364,12 @@
     ['Plot Lines', 'Finale explained: why the lighthouse had to fall'],
   ];
   const track = document.getElementById('track');
-  track.innerHTML = posts.map(([who, txt], i) => `<div class="ep" data-e="${i + 1}"><div class="num">E${i + 1}</div><div class="bar"></div>
+  track.innerHTML = posts.map((_, i) => `<div class="ep" data-e="${i + 1}"><div class="num">E${i + 1}</div><div class="bar"></div>
     <div class="post"><div class="who"></div><div class="txt"></div><div class="veil" aria-hidden="true"><b>Spoiler hidden</b><span>after your episode</span></div></div></div>`).join('');
   track.querySelectorAll('.ep').forEach((el, i) => { el.querySelector('.who').textContent = posts[i][0]; el.querySelector('.txt').textContent = posts[i][1]; });
   const at = document.getElementById('at'), out = document.getElementById('atv');
-  function draw() {
-    const n = +at.value;
-    out.textContent = `episode ${n}`;
+  function draw(n = +at.value) {
+    out.textContent = `episode ${at.value}`;
     track.querySelectorAll('.ep').forEach((el) => {
       const e = +el.dataset.e;
       el.classList.toggle('seen', e <= n);
@@ -293,18 +377,17 @@
       el.querySelector('.post').setAttribute('aria-label', e > n ? `Episode ${e}: spoiler hidden` : `Episode ${e}: ${posts[e - 1][1]}`);
     });
   }
-  at.addEventListener('input', () => { track.classList.remove('intro'); draw(); });
-  draw();
-  // On first view, frost the episodes past the line one by one (skipped with reduced motion).
-  const io = new IntersectionObserver(([en]) => {
-    if (!en.isIntersecting) return;
-    io.disconnect();
-    track.querySelectorAll('.ep.ahead').forEach((el, k) => setTimeout(() => {
-      el.querySelector('.txt').style.filter = el.querySelector('.who').style.filter = 'blur(7px)';
-      el.querySelector('.veil').style.opacity = 1;
-    }, 500 + k * 280));
-    setTimeout(() => { track.classList.remove('intro'); track.querySelectorAll('.txt,.who,.veil').forEach((n) => n.removeAttribute('style')); }, 500 + 4 * 280 + 600);
-  }, { threshold: 0.4 });
-  io.observe(track);
+  at.addEventListener('input', () => draw());
+  if (reduce) draw();
+  else {
+    // First view: everything readable, then episodes past the line cover over one by one.
+    draw(8);
+    const io = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return;
+      io.disconnect();
+      [8, 7, 6, 5].forEach((e, k) => setTimeout(() => draw(e - 1), 450 + k * 300));
+    }, { threshold: 0.45 });
+    io.observe(track);
+  }
 </script>
 </html>
