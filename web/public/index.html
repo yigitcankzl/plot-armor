@@ -50,7 +50,13 @@
   .hero .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
   .hero .meta { font-size: 15px; color: var(--ink-2); margin-top: 18px; }
 
-  .stage { padding-bottom: 96px; }
+  .stage { position: relative; padding-bottom: 96px; }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: transform .8s cubic-bezier(.4, .1, .2, 1); transform: translate(600px, 200px); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
+  .cursor svg { display: block; transition: scale .12s; transform-origin: 4px 2px; }
+  .cursor.down svg { scale: .8; }
+  .cursor::before { content: ""; position: absolute; left: -15px; top: -17px; width: 38px; height: 38px; border-radius: 50%; background: var(--brand); opacity: 0; scale: .3; }
+  .cursor.down::before { opacity: .75; scale: 1; transition: scale .2s, opacity .1s; }
+  #tour { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; background: var(--brand); color: #191a17; font: 600 13px/1.4 Inter, system-ui, sans-serif; cursor: pointer; }
   .ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 26px; }
   .seg { display: inline-flex; align-items: center; padding: 4px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; }
   .seg button { all: unset; cursor: pointer; white-space: nowrap; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
@@ -196,7 +202,7 @@
       <div class="seg eps" role="group" aria-label="Last episode you watched"><span>I've watched up to</span></div>
     </div>
     <div class="window">
-      <div class="chrome"><i></i><i></i><i></i><span class="url">testcard, a made-up site you can click around in</span></div>
+      <div class="chrome"><i></i><i></i><i></i><span class="url">testcard, a made-up site you can click around in</span><button type="button" id="tour">Play the demo</button></div>
       <iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe>
     </div>
     <p class="cap" id="cap" role="status">Loading the demo site</p>
@@ -410,4 +416,5 @@
     io.observe(track);
   }
 </script>
+<script src="tour.js?v=1"></script>
 </html>

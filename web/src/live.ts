@@ -48,9 +48,11 @@ function engine() {
   }));
 }
 
-const typed = (text: string) => /\byou · (just )?now\b/i.test(text); // only these go to a model
+// The automatic tour types this one at episode 4. It was hidden each time it was judged live there (Nov 22-24), and that is replayed.
+const TOUR_POST = "guess who isn't dead after all 👀 #HollowTide";
+const typed = (text: string) => /\byou · (just )?now\b/i.test(text) && !(episode === 4 && text.startsWith(TOUR_POST)); // only these go to a model
 /** A sample post's recorded verdict. Unknown = covered, never a model call. */
-const recorded = (text: string) =>
+const recorded = (text: string) => text.startsWith(TOUR_POST) ? 'text' :
   RECORDED[episode].items.filter((r) => text.includes(r.t)).sort((a, b) => b.t.length - a.t.length)[0]?.s ?? 'text';
 
 async function sendMessage(msg: any): Promise<unknown> {
@@ -79,6 +81,10 @@ async function sendMessage(msg: any): Promise<unknown> {
   if (msg.method === 'judgeImage') return { ok: true, result: { spoiler: recorded(p.text) === 'image', why: 'recorded', source: 'recorded', sentBytes: 0 } };
   return { ok: false, error: 'not available here' };
 }
+
+// Our own page: open shadow roots let the tour press the card's button.
+const attach = Element.prototype.attachShadow;
+Element.prototype.attachShadow = function (init) { return attach.call(this, { ...init, mode: 'open' }); };
 
 const api = {
   storage: { local: { get: async (k: string | string[]) => Object.fromEntries([k].flat().map((x) => [x, store[x]])), set }, onChanged: { addListener: (l: (c: Change) => void) => listeners.push(l) } },
