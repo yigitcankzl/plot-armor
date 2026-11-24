@@ -84,8 +84,8 @@ const judgeModel = judgeIn(InferenceMode.PREFER_ON_DEVICE);
 /** Only for posts the on-device model isn't sure about, and only with the viewer's consent. */
 const referee = judgeIn(InferenceMode.ONLY_IN_CLOUD);
 
-/** On-device second look at one post the first pass would show. */
-const look = (properties: Record<string, object>) => getGenerativeModel(ai, {
+/** On-device second looks at one post. */
+const lookModel = (properties: Record<string, object>) => getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
@@ -93,10 +93,10 @@ const look = (properties: Record<string, object>) => getGenerativeModel(ai, {
   },
 });
 // Reasoned: balanced, for viewers without cloud checks. Strict: suspicious and fast, when the cloud can overrule it.
-const reasonedLook = look({ why: shortText, spoiler: { type: 'boolean' } });
-const strictLook = look({ spoiler: { type: 'boolean' } });
+const reasonedLook = lookModel({ why: shortText, spoiler: { type: 'boolean' } });
+const strictLook = lookModel({ spoiler: { type: 'boolean' } });
 // Grounded: shown the synopsis sentences closest to the post, says which side of the viewer's line it belongs to.
-const groundedLook = look({ why: shortText, kind: { type: 'string', enum: ['seen', 'later', 'none'] } });
+const groundedLook = lookModel({ why: shortText, kind: { type: 'string', enum: ['seen', 'later', 'none'] } });
 
 const imageSchema = {
   type: 'object',
@@ -293,8 +293,9 @@ const DEVICE_BUDGET_MS = 55_000; // the extension waits 90 s for a batch; the re
 
 /**
  * Cloud only (no on-device model): one prompt, one answer.
- * On-device: Gemini Nano reads the batch, then looks again, one by one, at what it would show. Two matching answers decide.
- * With cloud checks allowed, a spoiler verdict must also hold against the closest synopsis sentences.
+ * On-device: Gemini Nano reads the batch, then looks again, one by one. A post is shown only when every look says safe:
+ * strict (with cloud checks), reasoned, and grounded in the closest synopsis sentences. A spoiler verdict must also hold
+ * against those sentences when the cloud could overrule it. One rule, measured on Nano v3 and Gemma 4 for built-in AI.
  * When answers differ (or Nano fails) it isn't sure: with consent the cloud decides that post, without it the post stays hidden.
  */
 export async function judge(profile: SpoilerProfile, items: FeedItem[], allowCloud = false, at?: { season: number; episode: number }): Promise<JudgeResult> {
@@ -310,23 +311,30 @@ export async function judge(profile: SpoilerProfile, items: FeedItem[], allowClo
   if (pass?.source === 'in_cloud') {
     return { verdicts: items.map((it, i) => ({ key: it.key, ...closed(pass.verdicts[i]), source: 'in_cloud' })), source: 'in_cloud' };
   }
+  const grounded = at && profile.synopses?.length ? at : null; // no synopses for matches and model-knowledge profiles
+  // Each look answers "spoiler?"; a failed or late one counts as yes, so the post ends up unsure, not shown.
+  const look = (model: GenerativeModel, prompt: string, spoiler: (v: any) => boolean) =>
+    performance.now() > until
+      ? Promise.resolve(true)
+      : model.generateContent(prompt).then((r) => spoiler(JSON.parse(r.response.text())), () => true);
+  const reasoned = (it: FeedItem) => look(reasonedLook, onePrompt(profile, it, false), (v) => !!v.spoiler);
+  const strict = (it: FeedItem) => look(strictLook, onePrompt(profile, it, true), (v) => !!v.spoiler);
+  const closer = (it: FeedItem) => look(groundedLook, groundedPrompt(profile, it, grounded!), (v) => v.kind === 'later');
+
   const verdicts: JudgeResult['verdicts'] = [];
   for (const [i, it] of items.entries()) {
     const first = pass?.verdicts[i];
     if (first?.spoiler) {
-      let agreed = true;
-      if (allowCloud && at && profile.synopses?.length) {
-        agreed = performance.now() < until && (await groundedLook.generateContent(groundedPrompt(profile, it, at)).then((r) => JSON.parse(r.response.text()).kind === 'later', () => false));
-      }
+      // Without cloud checks nothing could overrule it, so the batch verdict stands.
+      const agreed = !allowCloud || !grounded || (await closer(it));
       verdicts.push({ key: it.key, spoiler: true, why: first.why, source: agreed ? 'on_device' : 'unsure' });
       continue;
     }
-    let again: { spoiler: boolean; why: string } | undefined;
-    if (first && performance.now() < until) {
-      again = await (allowCloud ? strictLook : reasonedLook).generateContent(onePrompt(profile, it, allowCloud)).then((r) => JSON.parse(r.response.text()), () => undefined);
-    }
-    if (again && !again.spoiler) verdicts.push({ key: it.key, spoiler: false, why: first!.why, source: 'on_device' });
-    else verdicts.push({ key: it.key, spoiler: true, why: 'not sure — hidden to be safe', source: 'unsure' });
+    const suspicious =
+      !first || (allowCloud && (await strict(it))) || (await reasoned(it)) || (!!grounded && (await closer(it)));
+    verdicts.push(suspicious
+      ? { key: it.key, spoiler: true, why: 'not sure — hidden to be safe', source: 'unsure' }
+      : { key: it.key, spoiler: false, why: first!.why, source: 'on_device' });
   }
   const open = verdicts.flatMap((v, i) => (v.source === 'unsure' ? [i] : []));
   if (allowCloud && open.length) {
