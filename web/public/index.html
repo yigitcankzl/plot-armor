@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plot Armor: hide TV and sports spoilers in your feed</title>
-<meta name="description" content="A Chrome extension that hides TV and sports spoilers on YouTube, Reddit and X by what they mean, not which words they use. Gemini Nano checks your feed on your computer.">
+<meta name="description" content="A Chrome extension that hides TV and sports spoilers on YouTube, Reddit and X by what they mean, not which words they use. An on-device model checks your feed on your computer when Chrome has one.">
 <link rel="icon" href="favicon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -198,7 +198,7 @@
       <a class="pill fill" href="#try">Try it here</a>
       <a class="pill line" href="#get">Get the extension</a>
     </div>
-    <p class="meta">Free and open source. No account. Gemini Nano runs it on your computer when Chrome has it.</p>
+    <p class="meta">Free and open source. No account. Runs on your computer when Chrome has an on-device model.</p>
   </section>
 
   <section class="wrap stage" id="try" aria-label="Try Plot Armor">
@@ -216,7 +216,7 @@
       <iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe>
     </div>
     <p class="cap" id="cap" role="status">Loading the demo site</p>
-    <p class="cap small">Press Show on a card, watch episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has Gemini Nano and otherwise in the cloud.</p>
+    <p class="cap small">Press Show on a card, watch episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has an on-device model and otherwise in the cloud.</p>
   </section>
 
   <section class="say">
@@ -251,12 +251,12 @@
         <span class="where n">On your computer, no AI</span>
       </li>
       <li>
-        <h3>Gemini Nano reads the rest</h3>
-        <p>Posts and thumbnails about your show are judged by Gemini Nano inside Chrome. A hidden post says where in the story it is, never what happens.</p>
-        <span class="where d">On your computer when Chrome has Nano</span>
+        <h3>The on-device model reads the rest</h3>
+        <p>Posts and thumbnails about your show are judged by the model inside Chrome (Gemma 4 or Gemini Nano). If it isn't sure, the post stays hidden, or, if you allow it, the cloud decides that one post.</p>
+        <span class="where d">On your computer when Chrome has a model</span>
       </li>
     </ol>
-    <p class="fine">No Gemini Nano on your computer? Posts about your shows can be checked by Gemini in the cloud instead, only after you allow it. Built with Firebase AI Logic hybrid inference.</p>
+    <p class="fine">No on-device model on your computer? Posts about your shows can be checked by Gemini in the cloud instead, only after you allow it. Built with Firebase AI Logic hybrid inference.</p>
   </section>
 
   <section class="feat" id="features">
@@ -276,12 +276,12 @@
   <section class="res" id="results">
     <div class="wrap">
       <h2>Tested on real titles</h2>
-      <p class="lede">141 real YouTube titles from Severance searches, labelled by hand for a viewer at season 2, episode 4, before the check ran.</p>
+      <p class="lede">148 real YouTube titles from searches for The Last of Us, labelled by hand for a viewer at season 2, episode 3, and committed before the first run.</p>
       <div class="nums">
-        <div class="us"><h3>Plot Armor</h3><b>88–96%</b><span>of spoilers caught</span><b>0–2%</b><span>of safe titles hidden</span></div>
-        <div><h3>A keyword blocker</h3><b>100%</b><span>of spoilers caught</span><b>100%</b><span>of safe titles hidden</span></div>
+        <div class="us"><h3>Plot Armor</h3><b>91–94%</b><span>of spoilers caught</span><b>0–2.5%</b><span>of safe titles hidden</span></div>
+        <div><h3>A keyword blocker</h3><b>94%</b><span>of spoilers caught</span><b>96%</b><span>of safe titles hidden</span></div>
       </div>
-      <p class="fine">Three runs with the cloud model; 43 ambiguous titles left out. Every title says "Severance", so the keyword blocker hides the whole feed. Also checked by hand on live YouTube, Reddit and X search results. <a href="eval.html">Run the eval yourself</a>.</p>
+      <p class="fine">Three runs with the cloud model on a show the code had never seen; 35 ambiguous titles left out. Almost every title names the show, so the keyword blocker hides nearly the whole feed. Also checked by hand on live YouTube, Reddit and X search results. <a href="eval.html">Run the eval yourself</a>.</p>
     </div>
   </section>
 
@@ -293,14 +293,14 @@
         <ul>
           <li>Your shows and how far you've watched</li>
           <li>Every post that isn't about your shows</li>
-          <li>Posts about your shows too, when Chrome has Gemini Nano</li>
+          <li>Posts about your shows, when Chrome has an on-device model and it can settle them</li>
         </ul>
       </div>
       <div>
         <h3>Goes to Gemini in the cloud</h3>
         <ul>
           <li>The show name and your episode, once, to learn the story</li>
-          <li>Posts about your shows, only without Gemini Nano and only after you allow it</li>
+          <li>Only if you allow it: posts about your shows when there is no on-device model, or the ones it isn't sure about</li>
         </ul>
       </div>
     </div>
@@ -328,11 +328,11 @@
     <div class="row">
       <a href="demo.html">Demo</a>
       <a href="eval.html">Eval</a>
-      <a href="setup.html">Turn on Gemini Nano</a>
+      <a href="setup.html">Turn on on-device AI</a>
       <a href="privacy.html">Privacy</a>
       <a href="https://github.com/yigitcankzl/plot-armor">Source code</a>
     </div>
-    Built with Firebase AI Logic and Gemini Nano for #BuildHybridAI 2026. Hollow Tide and everyone in it are made up.
+    Built with Firebase AI Logic hybrid inference for #BuildHybridAI 2026. Hollow Tide and everyone in it are made up.
   </div>
 </footer>
 

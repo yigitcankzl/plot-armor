@@ -120,13 +120,14 @@ $('demo').onclick = async () => {
 };
 
 $('enable').onclick = $('enable2').onclick = () => chrome.tabs.create({ url: `${__ENGINE_ORIGIN__}/setup.html` });
-$('allow-cloud').onclick = () => chrome.storage.local.set({ cloudOk: true });
+$('allow-cloud').onclick = $('allow-referee').onclick = () => chrome.storage.local.set({ cloudOk: true });
 $('stop-cloud').onclick = () => chrome.storage.local.set({ cloudOk: false });
 let onDeviceReady = false;
 async function renderConsent() {
   const { cloudOk } = await chrome.storage.local.get('cloudOk');
   $('consent').hidden = onDeviceReady || !!cloudOk;
-  $('stop-cloud').hidden = onDeviceReady || !cloudOk;
+  $('referee').hidden = !onDeviceReady || !!cloudOk;
+  $('stop-cloud').hidden = !cloudOk;
 }
 $('reset').onclick = () => chrome.storage.local.set({ stats: emptyStats() });
 const panelBox = $<HTMLInputElement>('show-panel');
@@ -148,7 +149,7 @@ engine('status').then(
     pill.textContent = ready ? 'On this device' : onDevice === 'downloading' ? 'Downloading on-device AI…' : 'Cloud (no on-device AI)';
     pill.className = `pill ${ready ? 'on-device' : 'cloud'}`;
     pill.title = ready
-      ? 'Gemini Nano runs on this computer: your feed never leaves it.'
+      ? 'The on-device model checks your feed on this computer. Posts it is not sure about go to the cloud only if you allow it.'
       : 'This browser has no on-device model yet, so titles about your shows are checked in the cloud.';
     $('enable').hidden = !['downloadable', 'downloading'].includes(onDevice);
     onDeviceReady = ready;

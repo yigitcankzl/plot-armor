@@ -13,15 +13,15 @@
   <p>On the sites it supports, the extension reads the visible text of feed items (video titles, post titles, comments) and, for items about your shows, the thumbnail image, to decide whether to blur them. On a video page it also reads the title of what you are playing (YouTube watch pages, our demo player, or any tab when you click "What am I watching here?") to offer moving your spoiler line; it only acts if you say yes. It does not read or store your browsing history, account details, or anything outside those feed items.</p>
 
   <h2>What stays on your computer</h2>
-  <p>Your list of shows and how far you've watched, the items you marked "not a spoiler", the consent choice and the counters are stored in your browser only (<code>chrome.storage.local</code>). Items that don't mention any of your shows are cleared on your computer without any AI model. When Chrome's on-device model (Gemini Nano) is available, items that do mention your shows are also checked on your computer and never leave it.</p>
+  <p>Your list of shows and how far you've watched, the items you marked "not a spoiler", the consent choice and the counters are stored in your browser only (<code>chrome.storage.local</code>). Items that don't mention any of your shows are cleared on your computer without any AI model. When Chrome's on-device model (Gemini Nano or Gemma 4) is available, items that do mention your shows are checked on your computer too. They leave it only in the case described below.</p>
 
   <h2>What is sent to Google</h2>
   <ul>
     <li><b>Show name and progress</b> (for example "Severance, season 2, episode 4") are sent once per show to Google's Gemini through Firebase AI Logic, to learn which story events would be spoilers. Episode summaries are fetched from Wikipedia.</li>
-    <li><b>Feed text and thumbnails</b> are sent to Google's Gemini only if your browser has no on-device model <em>and</em> you clicked "Allow cloud checks". Only items that mention your shows or matches are sent. You can turn this off at any time in the extension menu.</li>
+    <li><b>Feed text and thumbnails</b> are sent to Google's Gemini only after you click "Allow" in the extension menu. Without an on-device model that covers the items that mention your shows or matches (text and thumbnails). With one, it covers only the text of posts the on-device model isn't sure about. You can turn this off at any time in the extension menu.</li>
     <li><b>Recaps</b>: when you press "Where was I?", the show name, your progress and the matching Wikipedia episode summaries are sent to Gemini to write the recap.</li>
-    <li><b>What you're watching</b>: if a page title names an episode of a show you don't protect yet, the title is read by Gemini Nano on your computer; without it, the title is sent to Gemini only if you allowed cloud checks.</li>
-    <li><b>The try-it window on this website</b>: sample posts use stored verdicts and send nothing. A post you type there is judged by Gemini Nano on your computer when Chrome has it, and otherwise sent to Gemini.</li>
+    <li><b>What you're watching</b>: if a page title names an episode of a show you don't protect yet, the title is read by the on-device model on your computer; without one, the title is sent to Gemini only if you allowed cloud checks.</li>
+    <li><b>The try-it window on this website</b>: sample posts use stored verdicts and send nothing. A post you type there is judged by the on-device model on your computer when Chrome has one (posts it isn't sure about are sent to Gemini), and otherwise sent to Gemini.</li>
     <li><b>Matches</b>: the match name you enter is sent once to Gemini to learn the teams and players.</li>
     <li>Firebase App Check (reCAPTCHA Enterprise) runs on our engine page to protect the service from abuse.</li>
   </ul>
