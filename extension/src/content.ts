@@ -111,6 +111,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
       in_cloud: 'Checked in the cloud',
       recorded: 'Checked by Gemini, recorded run',
       rule: 'Names an episode after yours',
+      busy: 'The cloud is busy, hidden to be safe',
       unsure: 'On-device AI was not sure, hidden to be safe',
       consent: 'Not checked: no on-device AI here. Allow cloud checks in the extension menu',
     }[j.source] ?? 'Could not check, hidden to be safe');
@@ -217,7 +218,7 @@ async function judgeText() {
     const later: Job[] = []; // the on-device model wasn't sure and the cloud didn't answer: stay covered, ask again
     vs.forEach((v, i) => {
       const b = batch[i];
-      if (v.source === 'unsure' && cloudOk && (b.tries ?? 0) < TRIES) return later.push(b);
+      if (['unsure', 'busy'].includes(v.source ?? '') && cloudOk && (b.tries ?? 0) < TRIES) return later.push(b);
       const j: Judged = { spoiler: v.spoiler, source: v.source ?? source, by: 'text' };
       if (v.spoiler) console.debug('[Plot Armor] hidden:', v.why); // model's reason stays out of the UI: it could spoil
       // Safe for this shield but it also mentions another one ("Marrow Bay" the town vs "Marrow Bay FC"): ask that one too.
@@ -233,8 +234,10 @@ async function judgeText() {
     const done = batch.length - later.length;
     const sent = batch.filter((_, i) => (vs[i].source ?? source) === 'in_cloud'); // on-device: only posts Nano wasn't sure about
     const chars = sent.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
-    stats({ hidden, judgedOnDevice: done - sent.length, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
-    if (done) panel.batch(done, hidden, source, performance.now() - t0, chars);
+    const local = batch.filter((b, i) => !later.includes(b) && ['on_device', 'unsure'].includes(vs[i].source ?? source)).length;
+    stats({ hidden, judgedOnDevice: local, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
+    const replay = vs.some((v) => v.source === 'recorded'); // demo feed only, cloud busy
+    if (done) panel.batch(done, hidden, replay ? 'recorded' : source, performance.now() - t0, chars, sent.length);
     if (later.length) panel.failed(later.length, 'retry');
   } catch (e) {
     console.warn('[Plot Armor] judge failed, keeping items hidden', e);

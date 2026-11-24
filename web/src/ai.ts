@@ -133,17 +133,35 @@ const profileModel = each((model) => ({
 }));
 
 let first = 0; // first model with quota left today
-/** Free tier: 429 at 15 requests/min or 500/day per model, 500/503 "high demand" under load. Try the other model, then wait. */
-async function generate(models: GenerativeModel[], prompt: string | (string | Part)[]) {
+/** Asks model i; in the cloud, when it's slow, also asks the next one and takes whichever answers first. */
+async function hedged(models: GenerativeModel[], i: number, prompt: string | (string | Part)[], timeout: number, hedge: boolean) {
+  const main = models[i].generateContent(prompt, { timeout });
+  if (!hedge || i >= models.length - 1) return main;
+  const slow = Symbol();
+  const early = await Promise.race([main, new Promise<typeof slow>((ok) => setTimeout(() => ok(slow), HEDGE_MS))]);
+  if (early !== slow) return early;
+  return Promise.any([main, models[i + 1].generateContent(prompt, { timeout })]).catch((e: AggregateError) => { throw e.errors[0]; });
+}
+
+const HEDGE_MS = 8_000;
+const GIVE_UP_MS = 75_000; // the extension waits 90 s
+
+/**
+ * Free tier: 429 at 15 requests/min or 500/day per model, 500/503 "high demand" or no answer at all under load.
+ * Try the other model, then wait. Hedging is for cloud calls only: a busy on-device model must not be asked twice.
+ */
+async function generate(models: GenerativeModel[], prompt: string | (string | Part)[], hedge = true, timeout = 45_000) {
+  const t0 = performance.now();
   let i = first;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await models[i].generateContent(prompt);
+      return await hedged(models, i, prompt, timeout, hedge);
     } catch (e) {
       const msg = String((e as Error)?.message);
       const limited = /\[429 /.test(msg);
       const daily = limited && /PerDay/.test(msg);
-      if (!(limited || /\[50[03] |high demand|Deadline expired/.test(msg)) || attempt >= 5) throw e;
+      const busy = limited || /\[50[03] |high demand|Deadline expired|Timeout has expired|aborted/i.test(msg);
+      if (!busy || attempt >= 5 || performance.now() - t0 > GIVE_UP_MS) throw e;
       if (daily && i === first && first < models.length - 1) first = i + 1;
       if (i < models.length - 1) { i++; continue; } // other model, own quota: no wait
       if (daily && i === first) throw e; // nothing left today
@@ -211,7 +229,8 @@ They must NOT learn any of these:
 ${profile.spoilers.map((s) => `- ${s}`).join('\n')}
 This is the thumbnail of a feed item titled "${text.replace(/\s+/g, ' ').slice(0, 160)}".
 Does the image itself reveal or strongly hint at any of the facts above or another event after the viewer's point (text written in the image, a character who dies or returns, a death, a grave, a result or scoreboard)? Answer spoiler (true/false) and why (max 10 words, no spoiler details).`;
-  const res = await generate(imageJudgeModel, [prompt, { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }]);
+  const image: Part = { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } };
+  const res = await generate(imageJudgeModel, [prompt, image], (await onDeviceStatus(true)) !== 'available');
   const v = JSON.parse(res.response.text()) as { spoiler: boolean; why: string };
   const source = (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud';
   // What left the device, for the "feed sent" counter: the JPEG and the title (base64 is 4/3 of the bytes).
@@ -219,7 +238,7 @@ Does the image itself reveal or strongly hint at any of the facts above or anoth
   return { spoiler: !!v.spoiler, why: v.why, source, sentBytes };
 }
 
-type JudgeSource = 'on_device' | 'in_cloud' | 'unsure';
+type JudgeSource = 'on_device' | 'in_cloud' | 'unsure' | 'busy' | 'recorded';
 export interface JudgeResult {
   verdicts: { key: string; spoiler: boolean; why: string; source: JudgeSource }[];
   source: 'on_device' | 'in_cloud';
@@ -275,8 +294,8 @@ kind: "seen" if the post fits a seen moment, "later" if it fits a later moment o
 };
 
 /** One prompt for the whole batch; an item the model skipped has no verdict. */
-async function ask(models: GenerativeModel[], profile: SpoilerProfile, items: FeedItem[]) {
-  const res = await generate(models, batchPrompt(profile, items));
+async function ask(models: GenerativeModel[], profile: SpoilerProfile, items: FeedItem[], hedge: boolean) {
+  const res = await generate(models, batchPrompt(profile, items), hedge);
   const parsed = JSON.parse(res.response.text()) as { verdicts: { i: number; spoiler: boolean; why: string }[] };
   const byIndex = new Map(parsed.verdicts.map((v) => [v.i, v]));
   return {
@@ -303,7 +322,7 @@ export async function judge(profile: SpoilerProfile, items: FeedItem[], allowClo
   const local = (await onDeviceStatus()) === 'available';
   let pass: Awaited<ReturnType<typeof ask>> | null = null;
   try {
-    pass = await ask(judgeModel, profile, items);
+    pass = await ask(judgeModel, profile, items, !local);
   } catch (e) {
     if (!local) throw e;
     console.warn('[Plot Armor] on-device check failed', e);
@@ -339,7 +358,7 @@ export async function judge(profile: SpoilerProfile, items: FeedItem[], allowClo
   const open = verdicts.flatMap((v, i) => (v.source === 'unsure' ? [i] : []));
   if (allowCloud && open.length) {
     try {
-      const r = await ask(referee, profile, open.map((i) => items[i]));
+      const r = await ask(referee, profile, open.map((i) => items[i]), true);
       open.forEach((i, k) => (verdicts[i] = { key: items[i].key, ...closed(r.verdicts[k]), source: 'in_cloud' }));
     } catch (e) {
       console.warn('[Plot Armor] cloud second opinion failed, unsure posts stay hidden', e);
@@ -370,7 +389,7 @@ const identifyModel = each((model) => ({
 export async function identify(text: string) {
   const prompt = `This is the title of a web page or video someone has open: "${text.replace(/\s+/g, ' ').slice(0, 200)}"
 Which TV series episode is it about? Return JSON: show (the series name only, as fans write it, without season/episode, channel or words like "reaction" or "review"; "" if it is not about an episode of a TV series), season and episode (numbers, 0 if unknown).`;
-  const res = await generate(identifyModel, prompt);
+  const res = await generate(identifyModel, prompt, (await onDeviceStatus()) !== 'available');
   const v = JSON.parse(res.response.text()) as { show: string; season: number; episode: number };
   return { ...v, source: (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud' };
 }

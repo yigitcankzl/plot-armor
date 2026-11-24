@@ -30,7 +30,7 @@ let root: ShadowRoot;
 const n = { cleared: 0, ai: 0, sent: 0, hidden: 0 };
 let lastSource: Source = '';
 
-const where = (s: Source) => (s === 'on_device' ? ['dev', 'on this device'] : s === 'in_cloud' ? ['cloud', 'in the cloud'] : ['bad', 'not checked']);
+const where = (s: Source) => (s === 'on_device' ? ['dev', 'on this device'] : s === 'in_cloud' ? ['cloud', 'in the cloud'] : s === 'recorded' ? ['cloud', 'from a recorded run (cloud busy)'] : ['bad', 'not checked']);
 const fmtBytes = (b: number) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
 const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
 
@@ -80,13 +80,17 @@ export const panel = {
     n.cleared += count;
     render();
   },
-  batch(count: number, hidden: number, source: Source, ms: number, chars: number) {
+  batch(count: number, hidden: number, source: Source, ms: number, chars: number, asked = 0) {
     n.ai += count;
     n.sent += chars;
     n.hidden += hidden;
     lastSource = source;
     const [cls, label] = where(source);
-    log(`${count} ${count === 1 ? 'post' : 'posts'} · <span class="${cls}">${label}</span> · ${(ms / 1000).toFixed(1)} s · ${fmtBytes(chars)} sent${hidden ? ` · ${hidden} hidden` : ''}`);
+    // On-device with the cloud as referee: the split is the point, so it gets its own line.
+    const split = source === 'on_device' && asked
+      ? `<span class="dev">${count - asked} on this device</span>, <span class="cloud">${asked} asked the cloud</span>`
+      : `<span class="${cls}">${label}</span>`;
+    log(`${count} ${count === 1 ? 'post' : 'posts'} · ${split} · ${(ms / 1000).toFixed(1)} s · ${fmtBytes(chars)} sent${hidden ? ` · ${hidden} hidden` : ''}`);
     render();
   },
   thumb(spoiler: boolean, source: Source, ms: number, bytes = 0) {

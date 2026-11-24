@@ -4,6 +4,8 @@
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 
 export function compileTerms(terms: string[]): RegExp | null {
+  // Fans drop the article: "Last of Us Season 2". Only for longer titles; "Bear" alone would match anything.
+  terms = terms.flatMap((t) => (/^the \S+ \S/i.test(t.trim()) ? [t, t.trim().slice(4)] : [t]));
   // "Hollow Tide" also matches "HollowTide" (subreddits, hashtags, channel names)
   const all = terms.flatMap((t) => (/\s/.test(t.trim()) ? [t, t.replace(/\s+/g, '')] : [t]));
   const clean = [...new Set(all.map((t) => norm(t).trim()).filter((t) => t.length >= 3))];
@@ -34,5 +36,8 @@ if (typeof process !== 'undefined' && process.argv[1]?.endsWith('prefilter.ts'))
   ok('r/MarkScout memes', true); // multi-word term without spaces
   ok('r/SeveranceAppleTVPlus', true); // long term at the start of a longer word
   ok('Lumonade stand', false); // short terms still need a word boundary
+  const the = compileTerms(['The Last of Us', 'The Bear']);
+  if (!mentions(the, 'Last of us season 1-2 Recap')) throw new Error('dropped article');
+  if (mentions(the, 'Polar bear documentary')) throw new Error('one-word title after The');
   console.log('prefilter ok');
 }

@@ -1,6 +1,7 @@
 // Hosted engine page, embedded by the extension's offscreen document in an iframe.
 // It owns Firebase (App Check + AI Logic) because reCAPTCHA needs a normal web origin.
 import { identify, judge, judgeImage, onDeviceStatus } from './ai';
+import { withBackup } from './demo-backup';
 import { profileFor, recapFor } from './profile';
 import { thumbnailJpeg } from './thumb';
 
@@ -24,7 +25,7 @@ const methods: Record<string, (p: any) => Promise<unknown>> = {
   recap: (p) => recapFor(p.shield, p.provided),
   judge: async (p) => {
     await assertConsent(p.allowCloud);
-    return judge(p.profile, p.items, !!p.allowCloud, p.at);
+    return withBackup(judge(p.profile, p.items, !!p.allowCloud, p.at), p.profile, p.items, p.at?.episode);
   },
   identify: async (p) => {
     await assertConsent(p.allowCloud); // a page title is your viewing history: same rule as feed text
