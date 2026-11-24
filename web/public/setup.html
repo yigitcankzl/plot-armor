@@ -7,9 +7,15 @@
 <main>
   <h1>On-device AI</h1>
   <p id="status" class="muted">Checking this browser…</p>
-  <button id="enable" hidden>Download Gemini Nano</button>
+  <button id="enable" hidden>Download the on-device model</button>
   <progress id="bar" max="1" value="0" hidden></progress>
-  <p class="muted">With Gemini Nano on your device, your feed is judged locally: nothing you scroll past leaves this computer. The cloud is only asked once per show to learn what counts as a spoiler.</p>
+  <p class="muted">With a model on your device, your feed is checked on this computer first. The cloud is asked once per show to learn what counts as a spoiler, and, only if you allow it, about posts the on-device model is not sure about.</p>
+  <h2>Faster: Gemma 4 (recommended)</h2>
+  <ol>
+    <li>Open <code>chrome://flags/#gemma4-for-built-in-ai</code> (Chrome 158), set it to <b>Enabled</b> and relaunch.</li>
+    <li>Come back here and press <b>Download the on-device model</b> (about 2.4 GB).</li>
+  </ol>
+  <p class="muted">Without the flag Chrome uses Gemini Nano v3 (about 4 GB). Plot Armor works with either: Chrome picks the model, Firebase AI Logic calls it.</p>
 </main>
 <script type="module" src="js/setup.js?v=2"></script>
 </html>

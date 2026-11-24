@@ -6,10 +6,10 @@ const btn = document.getElementById('enable') as HTMLButtonElement;
 const bar = document.getElementById('bar') as HTMLProgressElement;
 
 const labels: Record<string, string> = {
-  available: 'Gemini Nano is ready on this device. Your feed is checked locally.',
-  downloadable: 'Gemini Nano can be downloaded (about 4 GB, once). Until then, Plot Armor uses the cloud.',
-  downloading: 'Gemini Nano is downloading…',
-  unavailable: "This device or browser can't run Gemini Nano (needs desktop Chrome, 22 GB free disk, a 4 GB+ GPU or 16 GB RAM). Plot Armor keeps working in cloud mode.",
+  available: 'On-device AI is ready. Your feed is checked on this computer first; only posts it is not sure about can go to the cloud, and only if you allow it.',
+  downloadable: 'The on-device model can be downloaded (2 to 4 GB, once). Until then, Plot Armor uses the cloud.',
+  downloading: 'The on-device model is downloading…',
+  unavailable: "This device or browser can't run on-device AI (needs desktop Chrome, 22 GB free disk, a 4 GB+ GPU or 16 GB RAM). Plot Armor keeps working in cloud mode.",
   'no-api': "This browser has no built-in AI. Plot Armor keeps working in cloud mode.",
 };
 

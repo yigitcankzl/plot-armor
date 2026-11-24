@@ -25,6 +25,7 @@ const ITEMS = [
 // Thumbnails we can read without extra permissions: YouTube's image CDN allows CORS; the demo feed uses data: URLs.
 const THUMBS = 'img[src*="i.ytimg.com/vi"], img[data-ss-thumb]';
 let batchSize = 12;
+const TRIES = 2; // extra asks after a failed check
 
 type Active = { shield: Shield; re: RegExp | null };
 type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' };
@@ -188,6 +189,16 @@ const onScreenFirst = (jobs: Job[]) => {
   jobs.sort((x, y) => Number(on(y.el)) - Number(on(x.el)));
 };
 
+/** Puts covered posts back in the queue after a pause, if they are still on the page and nothing changed meanwhile. */
+function askAgain(jobs: Job[]) {
+  const gen = generation;
+  if (jobs.length) setTimeout(() => {
+    if (gen !== generation) return;
+    queue.push(...jobs.filter((b) => b.el.isConnected && b.el.dataset.ssKey === b.item.key).map((b) => ({ ...b, tries: (b.tries ?? 0) + 1 })));
+    pump();
+  }, RETRY_MS);
+}
+
 async function judgeText() {
   onScreenFirst(queue);
   const a = queue[0].a;
@@ -203,8 +214,10 @@ async function judgeText() {
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
     const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string; source?: string }[]; source: string };
     let hidden = 0;
+    const later: Job[] = []; // the on-device model wasn't sure and the cloud didn't answer: stay covered, ask again
     vs.forEach((v, i) => {
       const b = batch[i];
+      if (v.source === 'unsure' && cloudOk && (b.tries ?? 0) < TRIES) return later.push(b);
       const j: Judged = { spoiler: v.spoiler, source: v.source ?? source, by: 'text' };
       if (v.spoiler) console.debug('[Plot Armor] hidden:', v.why); // model's reason stays out of the UI: it could spoil
       // Safe for this shield but it also mentions another one ("Marrow Bay" the town vs "Marrow Bay FC"): ask that one too.
@@ -216,22 +229,20 @@ async function judgeText() {
     });
     if (source === 'on_device') batchSize = 6; // one post at a time there: smaller batches show results sooner
     const utf8 = new TextEncoder();
+    askAgain(later);
+    const done = batch.length - later.length;
     const sent = batch.filter((_, i) => (vs[i].source ?? source) === 'in_cloud'); // on-device: only posts Nano wasn't sure about
     const chars = sent.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
-    stats({ hidden, judgedOnDevice: batch.length - sent.length, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
-    panel.batch(batch.length, hidden, source, performance.now() - t0, chars);
+    stats({ hidden, judgedOnDevice: done - sent.length, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
+    if (done) panel.batch(done, hidden, source, performance.now() - t0, chars);
+    if (later.length) panel.failed(later.length, 'retry');
   } catch (e) {
     console.warn('[Plot Armor] judge failed, keeping items hidden', e);
     const source = String(e).includes('NEEDS_CLOUD_CONSENT') ? 'consent' : 'error';
     // The free tier answers "high demand" for a while now and then: keep the items covered and ask again, twice.
-    const again = source === 'error' ? batch.filter((b) => (b.tries ?? 0) < 2) : [];
+    const again = source === 'error' ? batch.filter((b) => (b.tries ?? 0) < TRIES) : [];
     for (const b of batch) if (!again.includes(b)) mark(b.el, 'spoiler', a, { spoiler: true, source });
-    const gen = generation;
-    if (again.length) setTimeout(() => {
-      if (gen !== generation) return;
-      queue.push(...again.filter((b) => b.el.isConnected && b.el.dataset.ssKey === b.item.key).map((b) => ({ ...b, tries: (b.tries ?? 0) + 1 })));
-      pump();
-    }, RETRY_MS);
+    askAgain(again);
     panel.failed(batch.length, again.length ? 'retry' : source);
   }
 }
