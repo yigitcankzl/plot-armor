@@ -408,8 +408,8 @@
     <div class="post"><div class="who"></div><div class="txt"></div><div class="veil" aria-hidden="true"><b>Spoiler hidden</b><span>after your episode</span></div></div></div>`).join('');
   track.querySelectorAll('.ep').forEach((el, i) => { el.querySelector('.who').textContent = posts[i][0]; el.querySelector('.txt').textContent = posts[i][1]; });
   const at = document.getElementById('at'), out = document.getElementById('atv');
-  function draw(n = +at.value) {
-    out.textContent = `episode ${at.value}`;
+  function draw(n = Math.round(at.value)) {
+    out.textContent = `episode ${Math.round(at.value)}`;
     track.querySelectorAll('.ep').forEach((el) => {
       const e = +el.dataset.e;
       el.classList.toggle('seen', e <= n);
@@ -420,14 +420,37 @@
   at.addEventListener('input', () => draw());
   if (reduce) draw();
   else {
-    // First view: everything readable, then episodes past the line cover over one by one.
+    // The line moves by itself: cover everything past E4, then walk to the finale and start over.
+    // Pauses off screen; touching or focusing the slider hands it over for good.
     draw(8);
-    const io = new IntersectionObserver(([en]) => {
-      if (!en.isIntersecting) return;
-      io.disconnect();
-      [8, 7, 6, 5].forEach((e, k) => setTimeout(() => draw(e - 1), 450 + k * 300));
-    }, { threshold: 0.45 });
-    io.observe(track);
+    let mine = false, seen = false;
+    const take = () => { if (!mine) { mine = true; at.value = Math.round(at.value); at.step = 1; draw(); } };
+    ['pointerdown', 'keydown', 'focus'].forEach((t) => at.addEventListener(t, take));
+    new IntersectionObserver(([en]) => { seen = en.isIntersecting; }, { threshold: 0.3 }).observe(track);
+    const wait = async (ms) => { await new Promise((r) => setTimeout(r, ms)); while (!mine && (!seen || document.hidden)) await new Promise((r) => setTimeout(r, 200)); };
+    const glide = (to, ms) => new Promise((done) => {
+      const from = +at.value, t0 = performance.now();
+      requestAnimationFrame(function step(now) {
+        if (mine) return done();
+        const t = Math.min(1, Math.max(0, (now - t0) / ms));
+        at.value = from + (to - from) * (t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+        draw();
+        t < 1 ? requestAnimationFrame(step) : done();
+      });
+    });
+    (async () => {
+      await wait(450);
+      for (const e of [7, 6, 5, 4]) { if (mine) return; draw(e); await wait(300); }
+      at.step = 'any';
+      await wait(1600);
+      for (;;) {
+        while (!mine && Math.round(at.value) < 8) { await glide(Math.round(at.value) + 1, 550); await wait(1250); }
+        await wait(900);
+        if (mine) return;
+        await glide(1, 1500);
+        await wait(1400);
+      }
+    })();
   }
 </script>
 <script src="tour.js?v=2"></script>
