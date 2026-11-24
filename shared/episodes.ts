@@ -23,6 +23,38 @@ export function episodeHint(text: string, season?: number, episode?: number): 'a
   return ms.some(after) ? 'after' : 'before';
 }
 
+export type Titled = Marker & { title: string };
+
+const plain = (s: string) => ` ${s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’‘]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+/** Episodes whose title is in the text. One-word titles ("Salt") are ordinary words, so only in quotes. */
+function named(text: string, episodes: Titled[]): Titled[] {
+  const t = plain(text);
+  const quoted = [...text.matchAll(/["“‘']([^"”’']{3,60})["”’']/g)].map((m) => plain(m[1]));
+  return episodes.filter((e) => {
+    const title = plain(e.title);
+    return title.trim().includes(' ') && title.length >= 8 ? t.includes(title) : quoted.includes(title);
+  });
+}
+
+// A watched episode's post that also looks ahead ("S2E4 ... season 3 theories") still goes to the model.
+const LOOKS_AHEAD = /\b(finale|next|later|future|predict\w*|theor\w*|spoil\w*|season ending|upcoming|preview|promo)\b/i;
+
+export type Rule = 'hide' | 'clear' | 'hint' | null;
+
+/** What the text's episode number or title already decides: past your episode = hide, watched = clear (short titles) or hint. */
+export function episodeRule(text: string, season?: number, episode?: number, episodes: Titled[] = []): Rule {
+  const byNumber = episodeHint(text, season, episode);
+  if (byNumber === 'after') return 'hide';
+  if (byNumber === 'before') return text.length <= 160 && !LOOKS_AHEAD.test(text) ? 'clear' : 'hint';
+  const hits = season ? named(text, episodes) : [];
+  if (!hits.length) return null;
+  return hits.some((m) => m.season > season! || (m.season === season && m.episode > (episode ?? 0))) ? 'hide' : 'hint';
+}
+
+/** Text for the judge: rule hints travel with the item. */
+export const withHint = (text: string, rule: Rule) => (rule === 'hint' ? `${text} [episode already watched]` : text);
+
 // Self-check: node shared/episodes.ts
 if (typeof process !== 'undefined' && process.argv[1]?.endsWith('episodes.ts')) {
   const eq = (a: unknown, b: unknown, t: string) => { if (a !== b) throw new Error(`${t}: ${a} !== ${b}`); };
@@ -33,5 +65,14 @@ if (typeof process !== 'undefined' && process.argv[1]?.endsWith('episodes.ts')) 
   eq(episodeHint('Severance Season 2 is Frustrating', 2, 4), null, 'no marker');
   eq(episodeHint('1080x720 trailer', 2, 4), null, 'resolution is not a marker');
   eq(episodeHint('Severance: S2:E5 "Trojan\'s Horse"', 2, 4), 'after', 'S2:E5');
+  const eps = [{ season: 2, episode: 4, title: "Woe's Hollow" }, { season: 2, episode: 6, title: 'Attila' }, { season: 2, episode: 7, title: 'Chikhai Bardo' }];
+  const rule = (t: string) => episodeRule(t, 2, 4, eps);
+  eq(rule('Chikhai Bardo reaction'), 'hide', 'later title');
+  eq(rule('Inside the Episode: “Attila”'), 'hide', 'quoted one-word title');
+  eq(rule('Attila the Hun documentary'), null, 'unquoted one-word title');
+  eq(rule('Woe’s Hollow reaction'), 'hint', 'watched title, curly apostrophe');
+  eq(rule('Severance 2x4 reaction'), 'clear', 'watched number');
+  eq(rule('Severance 2x4 and season 3 theories'), 'hint', 'watched number, looks ahead');
+  eq(rule('Severance 2x4 to 2x7 recap'), 'hide', 'range past the line');
   console.log('episodes ok');
 }

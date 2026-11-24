@@ -1,28 +1,22 @@
 // Eval page: runs labeled feeds through the real pipeline (cloud profile → local prefilter → hybrid judge)
 // and through a keyword blocker set up the way a typical user would.
-import { DEMO_BOUNDARY, DEMO_EPISODES, DEMO_FEED, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_BOUNDARY, DEMO_FEED, DEMO_TITLE, demoSynopses } from '../../shared/demo-show';
 import { SEV_FEED, SEV_SHIELD } from '../../shared/eval-severance';
 import { SEV_REAL } from '../../shared/eval-severance-real';
 import { compileTerms, mentions } from '../../shared/prefilter';
-import { episodeHint } from '../../shared/episodes';
+import { episodeRule, withHint } from '../../shared/episodes';
 import type { SpoilerProfile } from '../../shared/types';
-import { buildProfile, judge } from './ai';
+import { judge } from './ai';
 import { profileFor } from './profile';
 
 type Feed = { title: string; channel: string; spoiler: boolean }[];
-const n = (l: string) => +l.match(/E(\d+)/)![1];
 
 const SETS: Record<string, { feed: Feed; keywords: string[]; at: { season: number; episode: number }; profile: () => Promise<SpoilerProfile> }> = {
   'hollow-tide': {
     feed: DEMO_FEED,
     at: DEMO_BOUNDARY,
     keywords: [DEMO_TITLE, 'Nora', 'Eli', 'Wren', 'Marrow Bay'],
-    profile: () => buildProfile({
-      title: DEMO_TITLE,
-      boundary: `Season ${DEMO_BOUNDARY.season}, episode ${DEMO_BOUNDARY.episode}`,
-      seen: DEMO_EPISODES.filter((l) => n(l) <= DEMO_BOUNDARY.episode),
-      unseen: DEMO_EPISODES.filter((l) => n(l) > DEMO_BOUNDARY.episode),
-    }, 'provided'),
+    profile: () => profileFor({ id: 'eval', active: true, title: DEMO_TITLE, ...DEMO_BOUNDARY }, demoSynopses(DEMO_BOUNDARY.episode)),
   },
   'severance-real': {
     // Real YouTube titles, labelled before running; ambiguous ones are left out of the score.
@@ -38,6 +32,9 @@ const SETS: Record<string, { feed: Feed; keywords: string[]; at: { season: numbe
     profile: () => profileFor({ id: 'eval', active: true, ...SEV_SHIELD }),
   },
 };
+
+// ?cloud=0: what an on-device viewer gets without cloud consent (unsure posts stay hidden).
+const allowCloud = new URLSearchParams(location.search).get('cloud') !== '0';
 
 const out = document.getElementById('out')!;
 const log = (s: string) => (out.textContent += s + '\n');
@@ -69,23 +66,26 @@ async function run(setName: string) {
   const predicted = texts.map(() => false);
   // Same steps as the extension (content.ts): name filter, then explicit episode markers, then the judge.
   const related: { key: string; text: string }[] = [];
-  let byRule = 0;
+  let byRule = 0, cleared = 0;
   texts.forEach((t, i) => {
     if (!mentions(re, t)) return;
-    const hint = episodeHint(t, set.at.season, set.at.episode);
-    if (hint === 'after') return ((predicted[i] = true), byRule++);
-    related.push({ key: String(i), text: hint === 'before' ? `${t} [episode already watched]` : t });
+    const rule = episodeRule(t, set.at.season, set.at.episode, profile.episodes);
+    if (rule === 'hide') return ((predicted[i] = true), byRule++);
+    if (rule === 'clear') return cleared++;
+    related.push({ key: String(i), text: withHint(t, rule) });
   });
-  log(`prefilter: ${texts.length - related.length - byRule} cleared locally, ${byRule} hidden by episode marker, ${related.length} sent to the judge`);
+  log(`prefilter: ${texts.length - related.length - byRule} cleared locally (${cleared} by watched episode number), ${byRule} hidden by episode number or title, ${related.length} sent to the judge`);
 
-  const sources = new Set<string>();
+  const sources = new Map<string, number>();
   const t1 = performance.now();
   for (let i = 0; i < related.length; i += 12) {
-    const r = await judge(profile, related.slice(i, i + 12));
-    sources.add(r.source);
-    for (const v of r.verdicts) predicted[+v.key] = v.spoiler;
+    const r = await judge(profile, related.slice(i, i + 12), allowCloud);
+    for (const v of r.verdicts) {
+      predicted[+v.key] = v.spoiler;
+      sources.set(v.source, (sources.get(v.source) ?? 0) + 1);
+    }
   }
-  log(`judge: ${related.length} items in ${Math.round(performance.now() - t1)} ms via ${[...sources].join(', ') || '—'}`);
+  log(`judge: ${related.length} items in ${Math.round(performance.now() - t1)} ms · ${[...sources].map(([k, v]) => `${k} ${v}`).join(', ') || '—'}`);
   score('Plot Armor', set.feed, predicted);
   set.feed.forEach((v, i) => predicted[i] !== v.spoiler && log(`  ${predicted[i] ? 'over-hid' : 'MISSED  '}: ${v.title}`));
   (window as any).lastProfile = profile; // for inspection in DevTools

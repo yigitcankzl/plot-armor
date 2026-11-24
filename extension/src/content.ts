@@ -1,7 +1,7 @@
 // Content script: finds feed items, clears unrelated ones locally, sends related ones to the engine in batches,
 // checks thumbnails of items whose text looked safe, puts a notice card over spoilers, and shows a live panel.
 import { compileTerms, mentions } from '../../shared/prefilter';
-import { episodeHint } from '../../shared/episodes';
+import { episodeRule, withHint } from '../../shared/episodes';
 import type { FeedItem, Shield, Stats } from '../../shared/types';
 import { panel } from './panel';
 import { apply, card, decide, playingTitle, question } from './watching';
@@ -24,7 +24,7 @@ const ITEMS = [
 ].join(',');
 // Thumbnails we can read without extra permissions: YouTube's image CDN allows CORS; the demo feed uses data: URLs.
 const THUMBS = 'img[src*="i.ytimg.com/vi"], img[data-ss-thumb]';
-const BATCH = 12;
+let batchSize = 12;
 
 type Active = { shield: Shield; re: RegExp | null };
 type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' };
@@ -110,6 +110,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
       in_cloud: 'Checked in the cloud',
       recorded: 'Checked by Gemini, recorded run',
       rule: 'Names an episode after yours',
+      unsure: 'On-device AI was not sure, hidden to be safe',
       consent: 'Not checked: no on-device AI here. Allow cloud checks in the extension menu',
     }[j.source] ?? 'Could not check, hidden to be safe');
   }
@@ -156,9 +157,9 @@ function scan() {
       mark(el, cached.spoiler ? 'spoiler' : 'safe', a, cached);
       continue;
     }
-    // "S2E7" / "2x07" past the viewer's episode needs no model; an already-watched marker is a hint for the judge.
-    const hint = a.shield.kind === 'match' ? null : episodeHint(text, a.shield.season, a.shield.episode);
-    if (hint === 'after') {
+    // "S2E7", "2x07" or a later episode's title needs no model; nor does a short title about a watched episode number.
+    const rule = a.shield.kind === 'match' ? null : episodeRule(text, a.shield.season, a.shield.episode, a.shield.profile!.episodes);
+    if (rule === 'hide') {
       const j: Judged = { spoiler: true, source: 'rule', by: 'text' };
       verdicts.set(key, j);
       mark(el, 'spoiler', a, j);
@@ -166,7 +167,14 @@ function scan() {
       continue;
     }
     mark(el, 'pending', a);
-    queue.push({ el, item: { key, text: hint === 'before' ? `${text} [episode already watched]` : text }, a, rest, thumb: el.querySelector<HTMLImageElement>(THUMBS)?.src || undefined });
+    const job: Job = { el, item: { key, text: withHint(text, rule) }, a, rest, thumb: el.querySelector<HTMLImageElement>(THUMBS)?.src || undefined };
+    if (rule !== 'clear' || rest.length) queue.push(job);
+    else if (job.thumb) thumbQueue.push(job); // the words are about a watched episode; the picture still gets its look
+    else {
+      const j: Judged = { spoiler: false, source: 'rule', by: 'text' };
+      verdicts.set(key, j);
+      mark(el, 'safe', a, j);
+    }
   }
   if (cleared) {
     stats({ clearedLocally: cleared });
@@ -184,7 +192,7 @@ async function judgeText() {
   onScreenFirst(queue);
   const a = queue[0].a;
   const batch: Job[] = [];
-  for (let i = 0; i < queue.length && batch.length < BATCH; ) {
+  for (let i = 0; i < queue.length && batch.length < batchSize; ) {
     if (queue[i].a === a) batch.push(...queue.splice(i, 1));
     else i++;
   }
@@ -205,10 +213,11 @@ async function judgeText() {
       if (b.el.dataset.ss === 'pending') mark(b.el, v.spoiler ? 'spoiler' : 'safe', a, j);
       hidden += Number(v.spoiler);
     });
-    const onDevice = source === 'on_device';
+    if (source === 'on_device') batchSize = 6; // one post at a time there: smaller batches show results sooner
     const utf8 = new TextEncoder();
-    const chars = onDevice ? 0 : batch.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
-    stats({ hidden, judgedOnDevice: onDevice ? batch.length : 0, judgedInCloud: onDevice ? 0 : batch.length, cloudCalls: onDevice ? 0 : 1, cloudFeedChars: chars });
+    const sent = batch.filter((_, i) => (vs[i].source ?? source) === 'in_cloud'); // on-device: only posts Nano wasn't sure about
+    const chars = sent.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
+    stats({ hidden, judgedOnDevice: batch.length - sent.length, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
     panel.batch(batch.length, hidden, source, performance.now() - t0, chars);
   } catch (e) {
     console.warn('[Plot Armor] judge failed, keeping items hidden', e);

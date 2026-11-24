@@ -24,7 +24,7 @@ const methods: Record<string, (p: any) => Promise<unknown>> = {
   recap: (p) => recapFor(p.shield, p.provided),
   judge: async (p) => {
     await assertConsent(p.allowCloud);
-    return judge(p.profile, p.items);
+    return judge(p.profile, p.items, !!p.allowCloud);
   },
   identify: async (p) => {
     await assertConsent(p.allowCloud); // a page title is your viewing history: same rule as feed text

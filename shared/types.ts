@@ -19,6 +19,8 @@ export interface SpoilerProfile {
   terms: string[]; // names/places/aliases that make an item "about the show"
   seen_summary: string; // what the viewer already knows
   spoilers: string[]; // facts the viewer must not learn yet
+  known?: string[]; // facts from watched episodes: never spoilers
+  episodes?: { season: number; episode: number; title: string }[]; // titles that identify an episode by themselves
   source: 'wikipedia' | 'provided' | 'model-knowledge';
   saved?: boolean; // demo only: a stored profile, because the live build failed
 }

@@ -29,20 +29,29 @@ const each = (make: (model: string) => HybridParams) => CLOUD_MODELS.map((m) => 
 
 const english = [{ type: 'text' as const, languages: ['en'] }];
 
-const judgeSchema = {
+// Gemini Nano can run away (a free string or array that never ends), and the SDK doesn't fall back to the cloud when it
+// fails: its answers get length limits, and every on-device prompt a fresh time limit.
+const nano = (responseConstraint: object, ms: number) => ({
+  responseConstraint,
+  get signal() { return AbortSignal.timeout(ms); }, // passed through to LanguageModel.prompt()
+});
+const shortText = { type: 'string', maxLength: 90 };
+
+const judgeSchema = (limits = false) => ({
   type: 'object',
   properties: {
     verdicts: {
       type: 'array',
+      ...(limits ? { maxItems: 12 } : {}),
       items: {
         type: 'object',
-        properties: { i: { type: 'integer' }, spoiler: { type: 'boolean' }, why: { type: 'string' } },
+        properties: { i: { type: 'integer' }, spoiler: { type: 'boolean' }, why: limits ? shortText : { type: 'string' } },
         required: ['i', 'spoiler', 'why'],
       },
     },
   },
   required: ['verdicts'],
-};
+});
 
 const profileSchema = {
   type: 'object',
@@ -53,22 +62,38 @@ const profileSchema = {
     names: { type: 'array', items: { type: 'string' } },
     seen_summary: { type: 'string' },
     spoilers: { type: 'array', items: { type: 'string' } },
+    known: { type: 'array', items: { type: 'string' } },
   },
-  required: ['show', 'boundary', 'terms', 'names', 'seen_summary', 'spoilers'],
+  required: ['show', 'boundary', 'terms', 'names', 'seen_summary', 'spoilers', 'known'],
 };
 
 /** High-volume, private: runs on Gemini Nano when Chrome has it, otherwise falls back to the cloud. */
-const judgeModel = each((model) => ({
-  mode: InferenceMode.PREFER_ON_DEVICE,
+const judgeIn = (mode: InferenceMode) => each((model) => ({
+  mode,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
-    promptOptions: { responseConstraint: judgeSchema },
+    promptOptions: nano(judgeSchema(true), 25_000),
   },
   inCloudParams: {
     model,
-    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: judgeSchema, temperature: 0 },
+    generationConfig: { responseMimeType: 'application/json', responseJsonSchema: judgeSchema(), temperature: 0 },
   },
 }));
+const judgeModel = judgeIn(InferenceMode.PREFER_ON_DEVICE);
+/** Only for posts the on-device model isn't sure about, and only with the viewer's consent. */
+const referee = judgeIn(InferenceMode.ONLY_IN_CLOUD);
+
+/** On-device second look at one post the first pass would show. */
+const look = (properties: Record<string, object>) => getGenerativeModel(ai, {
+  mode: InferenceMode.ONLY_ON_DEVICE,
+  onDeviceParams: {
+    createOptions: { expectedInputs: english, expectedOutputs: english },
+    promptOptions: nano({ type: 'object', properties, required: Object.keys(properties) }, 10_000),
+  },
+});
+// Reasoned: balanced, for viewers without cloud checks. Strict: suspicious and fast, when the cloud can overrule it.
+const reasonedLook = look({ why: shortText, spoiler: { type: 'boolean' } });
+const strictLook = look({ spoiler: { type: 'boolean' } });
 
 const imageSchema = {
   type: 'object',
@@ -81,7 +106,7 @@ const imageJudgeModel = each((model) => ({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: [...english, { type: 'image' }], expectedOutputs: english },
-    promptOptions: { responseConstraint: imageSchema },
+    promptOptions: nano(imageSchema, 20_000),
   },
   inCloudParams: {
     model,
@@ -145,7 +170,8 @@ Return JSON:
 - terms: 15-40 words that show a post is about this story: the title and short forms, actors, places, organisations, distinctive objects and phrases.
 - names: EVERY named character in the synopses, written the way fans write them in post titles: first names, surnames used alone, nicknames (e.g. "Mark", "Helly", "Ms. Casey"). Include characters who only appear later.
 - seen_summary: up to 160 words, what the viewer already knows: the main events, reveals, objects and last scene of EVERY watched episode, so posts about them are not mistaken for spoilers.
-- spoilers: 20-40 short, concrete facts the viewer must not learn yet, covering EVERY unwatched episode: deaths, reveals, twists, who returns or leaves, relationships, outcomes, memorable scenes and set pieces (a celebration, a song, a fight, a visit by a character), and titles of later episodes. Only things after the boundary.`;
+- spoilers: 20-40 short, concrete facts the viewer must not learn yet, covering EVERY unwatched episode: deaths, reveals, twists, who returns or leaves, relationships, outcomes, memorable scenes and set pieces (a celebration, a song, a fight, a visit by a character), and titles of later episodes. Only things after the boundary.
+- known: 20-30 short facts the viewer already knows, covering EVERY watched episode of every season: deaths, reveals and true identities, relationships, season finales and memorable scenes, the way fans post about them. Only things up to the boundary; none of them may repeat a spoiler.`;
   const res = await generate(profileModel, prompt);
   const { names = [], ...p } = JSON.parse(res.response.text());
   return { ...p, terms: [...new Set([...p.terms, ...names])], source };
@@ -190,19 +216,20 @@ Does the image itself reveal or strongly hint at any of the facts above or anoth
   return { spoiler: !!v.spoiler, why: v.why, source, sentBytes };
 }
 
+type JudgeSource = 'on_device' | 'in_cloud' | 'unsure';
 export interface JudgeResult {
-  verdicts: { key: string; spoiler: boolean; why: string }[];
+  verdicts: { key: string; spoiler: boolean; why: string; source: JudgeSource }[];
   source: 'on_device' | 'in_cloud';
 }
 
-/** One prompt judges a batch of feed items against one show's profile. */
-export async function judge(profile: SpoilerProfile, items: FeedItem[]): Promise<JudgeResult> {
-  // System instructions are not forwarded to Chrome's on-device model, so everything is in the prompt.
-  const list = items.map((it, i) => `${i}. ${it.text.replace(/\s+/g, ' ').slice(0, 280)}`).join('\n');
-  const prompt = `A viewer of "${profile.show}" has only seen up to ${profile.boundary}.
+// System instructions are not forwarded to Chrome's on-device model, so everything is in the prompt.
+const bullets = (a: string[] = []) => a.map((s) => `- ${s}`).join('\n');
+const oneLine = (it: FeedItem) => it.text.replace(/\s+/g, ' ').slice(0, 280);
+
+const batchPrompt = (profile: SpoilerProfile, items: FeedItem[]) => `A viewer of "${profile.show}" has only seen up to ${profile.boundary}.
 They already know: ${profile.seen_summary}
-They must NOT learn any of these:
-${profile.spoilers.map((s) => `- ${s}`).join('\n')}
+${profile.known?.length ? `Also already seen, so never a spoiler:\n${bullets(profile.known)}\n` : ''}They must NOT learn any of these:
+${bullets(profile.spoilers)}
 
 For each feed item below, decide if reading it could reveal or strongly hint at anything after the viewer's point:
 - a fact from the list above, or any death, twist, reveal, return, exit, relationship or outcome they don't already know;
@@ -210,20 +237,80 @@ For each feed item below, decide if reading it could reveal or strongly hint at 
 - a later episode number or title, "finale", "season ending", or a teaser like "that ending" / "THAT reveal".
 Not spoilers: content about what they already know or episodes already watched, official trailers, cast or renewal news, reviews with no plot details, and anything not about this story (people or things that only share a name).
 Feed items:
-${list}
+${items.map((it, i) => `${i}. ${oneLine(it)}`).join('\n')}
 
 Answer with one verdict per item: i (item number), spoiler (true/false), why (max 10 words, no spoiler details).`;
-  const res = await generate(judgeModel, prompt);
+
+const onePrompt = (profile: SpoilerProfile, item: FeedItem, strict: boolean) => `A viewer of "${profile.show}" has watched up to ${profile.boundary} and wants no spoilers for anything after it.
+
+What they have seen:
+${profile.seen_summary}
+${strict ? '' : bullets(profile.known)}
+
+What happens later (they must not learn this):
+${bullets(profile.spoilers)}
+
+Post: "${oneLine(item)}"
+
+${strict ? 'Answer spoiler:' : `Step 1 (why): in at most 12 words, say what the post refers to: something seen, something later, or not a plot event at all.
+Step 2 (spoiler):`} true if the post states, names or hints at something from later, at an ending or finale, or at an event, scene, death, reveal, reunion or twist that is not among what they have seen. false if it is only about what they have seen, an official trailer or teaser, cast or production news, opinions with no plot event, or a different subject.`;
+
+/** One prompt for the whole batch; an item the model skipped has no verdict. */
+async function ask(models: GenerativeModel[], profile: SpoilerProfile, items: FeedItem[]) {
+  const res = await generate(models, batchPrompt(profile, items));
   const parsed = JSON.parse(res.response.text()) as { verdicts: { i: number; spoiler: boolean; why: string }[] };
   const byIndex = new Map(parsed.verdicts.map((v) => [v.i, v]));
   return {
-    // Missing verdict = treat as spoiler (fail closed: a hidden safe item costs a click, a leak costs the show).
-    verdicts: items.map((it, i) => {
-      const v = byIndex.get(i);
-      return { key: it.key, spoiler: v ? !!v.spoiler : true, why: v?.why ?? 'not judged — hidden to be safe' };
-    }),
-    source: (res.response.inferenceSource as JudgeResult['source']) ?? 'in_cloud',
+    verdicts: items.map((_, i) => byIndex.get(i)),
+    source: (res.response.inferenceSource ?? 'in_cloud') as 'on_device' | 'in_cloud',
   };
+}
+
+// Missing verdict = treat as spoiler (fail closed: a hidden safe item costs a click, a leak costs the show).
+const closed = (v: { spoiler: boolean; why: string } | undefined) =>
+  v ? { spoiler: !!v.spoiler, why: v.why } : { spoiler: true, why: 'not judged — hidden to be safe' };
+
+const DEVICE_BUDGET_MS = 55_000; // the extension waits 90 s for a batch; the rest is for the cloud's answer
+
+/**
+ * Cloud only (no on-device model): one prompt, one answer.
+ * On-device: Gemini Nano reads the batch, then looks again, one by one, at what it would show. Two matching answers decide.
+ * When they differ (or Nano fails) it isn't sure: with consent the cloud decides that post, without it the post stays hidden.
+ */
+export async function judge(profile: SpoilerProfile, items: FeedItem[], allowCloud = false): Promise<JudgeResult> {
+  const until = performance.now() + DEVICE_BUDGET_MS;
+  const local = (await onDeviceStatus()) === 'available';
+  let pass: Awaited<ReturnType<typeof ask>> | null = null;
+  try {
+    pass = await ask(judgeModel, profile, items);
+  } catch (e) {
+    if (!local) throw e;
+    console.warn('[Plot Armor] on-device check failed', e);
+  }
+  if (pass?.source === 'in_cloud') {
+    return { verdicts: items.map((it, i) => ({ key: it.key, ...closed(pass.verdicts[i]), source: 'in_cloud' })), source: 'in_cloud' };
+  }
+  const verdicts: JudgeResult['verdicts'] = [];
+  for (const [i, it] of items.entries()) {
+    const first = pass?.verdicts[i];
+    if (first?.spoiler) { verdicts.push({ key: it.key, spoiler: true, why: first.why, source: 'on_device' }); continue; }
+    let again: { spoiler: boolean; why: string } | undefined;
+    if (first && performance.now() < until) {
+      again = await (allowCloud ? strictLook : reasonedLook).generateContent(onePrompt(profile, it, allowCloud)).then((r) => JSON.parse(r.response.text()), () => undefined);
+    }
+    if (again && !again.spoiler) verdicts.push({ key: it.key, spoiler: false, why: first!.why, source: 'on_device' });
+    else verdicts.push({ key: it.key, spoiler: true, why: 'not sure — hidden to be safe', source: 'unsure' });
+  }
+  const open = verdicts.flatMap((v, i) => (v.source === 'unsure' ? [i] : []));
+  if (allowCloud && open.length) {
+    try {
+      const r = await ask(referee, profile, open.map((i) => items[i]));
+      open.forEach((i, k) => (verdicts[i] = { key: items[i].key, ...closed(r.verdicts[k]), source: 'in_cloud' }));
+    } catch (e) {
+      console.warn('[Plot Armor] cloud second opinion failed, unsure posts stay hidden', e);
+    }
+  }
+  return { verdicts, source: 'on_device' };
 }
 
 const identifySchema = {
@@ -237,7 +324,7 @@ const identifyModel = each((model) => ({
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
     createOptions: { expectedInputs: english, expectedOutputs: english },
-    promptOptions: { responseConstraint: identifySchema },
+    promptOptions: nano(identifySchema, 20_000),
   },
   inCloudParams: {
     model,

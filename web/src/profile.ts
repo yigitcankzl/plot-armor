@@ -1,18 +1,27 @@
 // Builds a spoiler profile for a shield: Wikipedia synopses as data, one cloud call.
 import { buildMatchProfile, buildProfile, recap } from './ai';
 import { fetchEpisodes } from './wiki';
+import type { Titled } from '../../shared/episodes';
 import type { Shield } from '../../shared/types';
 
 type Provided = { seen: string[]; unseen: string[] };
-const fmt = (e: { season: number; episode: number; title: string; summary: string }) => `S${e.season}E${e.episode} "${e.title}": ${e.summary}`;
+const fmt = (e: Titled & { summary: string }) => `S${e.season}E${e.episode} "${e.title}": ${e.summary}`;
 const boundaryOf = (s: Shield) => (s.season ? `Season ${s.season}, episode ${s.episode ?? 0}` : s.note || 'the beginning');
 
+/** Titles that point at one episode: not the show's own name, and not something already named in a watched episode. */
+function distinct(show: string, eps: Titled[], watched: string[]): Titled[] {
+  const told = watched.join(' ').toLowerCase();
+  return eps
+    .map(({ season, episode, title }) => ({ season, episode, title }))
+    .filter((e) => e.title && e.title.toLowerCase() !== show.toLowerCase() && !told.includes(e.title.toLowerCase()));
+}
+
 /** Watched episodes and the rest, from Wikipedia (or the caller, for the demo show). */
-async function split(s: Shield): Promise<Provided & { found: boolean }> {
+async function split(s: Shield): Promise<Provided & { episodes: Titled[]; found: boolean }> {
   const eps = s.season ? await fetchEpisodes(s.title).catch(() => []) : [];
   const watched = (e: { season: number; episode: number }) =>
     e.season < s.season! || (e.season === s.season && e.episode <= (s.episode ?? 0));
-  return { seen: eps.filter(watched).map(fmt), unseen: eps.filter((e) => !watched(e)).map(fmt), found: eps.length > 0 };
+  return { seen: eps.filter(watched).map(fmt), unseen: eps.filter((e) => !watched(e)).map(fmt), episodes: distinct(s.title, eps, eps.filter(watched).map((e) => e.summary)), found: eps.length > 0 };
 }
 
 export async function recapFor(s: Shield, provided?: Provided) {
@@ -23,8 +32,16 @@ export async function recapFor(s: Shield, provided?: Provided) {
 export async function profileFor(s: Shield, provided?: Provided) {
   if (s.kind === 'match') return buildMatchProfile(s.title, s.note);
   const boundary = boundaryOf(s);
-  if (provided) return buildProfile({ title: s.title, boundary, note: s.note, ...provided }, 'provided');
-  const { seen, unseen, found } = await split(s);
-  // Recent context is enough for what they know; every later episode matters for what they must not learn.
-  return buildProfile({ title: s.title, boundary, note: s.note, seen: seen.slice(-6), unseen }, found ? 'wikipedia' : 'model-knowledge');
+  if (provided) {
+    const all = [...provided.seen, ...provided.unseen].flatMap((l) => {
+      const m = l.match(/^S(\d+)E(\d+) "([^"]+)"/);
+      return m ? [{ season: +m[1], episode: +m[2], title: m[3] }] : [];
+    });
+    const summaries = provided.seen.map((l) => l.replace(/^S\d+E\d+ "[^"]+": /, ''));
+    return { ...(await buildProfile({ title: s.title, boundary, note: s.note, ...provided }, 'provided')), episodes: distinct(s.title, all, summaries) };
+  }
+  const { seen, unseen, episodes, found } = await split(s);
+  // ponytail: the last 30 watched episodes; older ones are old news in any feed
+  const p = await buildProfile({ title: s.title, boundary, note: s.note, seen: seen.slice(-30), unseen }, found ? 'wikipedia' : 'model-knowledge');
+  return { ...p, episodes };
 }
