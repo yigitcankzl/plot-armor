@@ -198,7 +198,8 @@ async function judgeText() {
   }
   const t0 = performance.now();
   try {
-    const r = await engine('judge', { profile: a.shield.profile, items: batch.map((b) => b.item), allowCloud: cloudOk });
+    const r = await engine('judge', { profile: a.shield.profile, items: batch.map((b) => b.item), allowCloud: cloudOk,
+      at: a.shield.season ? { season: a.shield.season, episode: a.shield.episode ?? 0 } : undefined });
     if (!r?.ok) throw new Error(r?.error ?? 'engine unavailable');
     const { verdicts: vs, source } = r.result as { verdicts: { key: string; spoiler: boolean; why: string; source?: string }[]; source: string };
     let hidden = 0;

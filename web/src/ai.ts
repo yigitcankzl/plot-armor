@@ -2,6 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, type GenerativeModel, type HybridParams, type Part } from 'firebase/ai';
+import { closest } from '../../shared/retrieve';
 import type { FeedItem, SpoilerProfile } from '../../shared/types';
 
 declare const __FIREBASE_CONFIG__: Record<string, string>;
@@ -94,6 +95,8 @@ const look = (properties: Record<string, object>) => getGenerativeModel(ai, {
 // Reasoned: balanced, for viewers without cloud checks. Strict: suspicious and fast, when the cloud can overrule it.
 const reasonedLook = look({ why: shortText, spoiler: { type: 'boolean' } });
 const strictLook = look({ spoiler: { type: 'boolean' } });
+// Grounded: shown the synopsis sentences closest to the post, says which side of the viewer's line it belongs to.
+const groundedLook = look({ why: shortText, kind: { type: 'string', enum: ['seen', 'later', 'none'] } });
 
 const imageSchema = {
   type: 'object',
@@ -255,6 +258,22 @@ Post: "${oneLine(item)}"
 ${strict ? 'Answer spoiler:' : `Step 1 (why): in at most 12 words, say what the post refers to: something seen, something later, or not a plot event at all.
 Step 2 (spoiler):`} true if the post states, names or hints at something from later, at an ending or finale, or at an event, scene, death, reveal, reunion or twist that is not among what they have seen. false if it is only about what they have seen, an official trailer or teaser, cast or production news, opinions with no plot event, or a different subject.`;
 
+const groundedPrompt = (profile: SpoilerProfile, item: FeedItem, at: { season: number; episode: number }) => {
+  const near = closest(item.text, profile.show, profile.synopses!, at.season, at.episode);
+  return `A viewer of "${profile.show}" has watched up to season ${at.season}, episode ${at.episode}. Decide which episodes a post is about.
+
+Closest moments in episodes they HAVE SEEN:
+${bullets(near.seen) || '- (nothing matches)'}
+
+Closest moments in LATER episodes they have NOT seen:
+${bullets(near.later) || '- (nothing matches)'}
+
+Post: "${oneLine(item)}"
+
+why: at most 12 words, which moment above the post is about, or "no plot event".
+kind: "seen" if the post fits a seen moment, "later" if it fits a later moment or is about an ending, finale or event that fits no seen moment, "none" if it has no plot event (trailer, cast, news, opinions, music) or is about something else.`;
+};
+
 /** One prompt for the whole batch; an item the model skipped has no verdict. */
 async function ask(models: GenerativeModel[], profile: SpoilerProfile, items: FeedItem[]) {
   const res = await generate(models, batchPrompt(profile, items));
@@ -275,9 +294,10 @@ const DEVICE_BUDGET_MS = 55_000; // the extension waits 90 s for a batch; the re
 /**
  * Cloud only (no on-device model): one prompt, one answer.
  * On-device: Gemini Nano reads the batch, then looks again, one by one, at what it would show. Two matching answers decide.
- * When they differ (or Nano fails) it isn't sure: with consent the cloud decides that post, without it the post stays hidden.
+ * With cloud checks allowed, a spoiler verdict must also hold against the closest synopsis sentences.
+ * When answers differ (or Nano fails) it isn't sure: with consent the cloud decides that post, without it the post stays hidden.
  */
-export async function judge(profile: SpoilerProfile, items: FeedItem[], allowCloud = false): Promise<JudgeResult> {
+export async function judge(profile: SpoilerProfile, items: FeedItem[], allowCloud = false, at?: { season: number; episode: number }): Promise<JudgeResult> {
   const until = performance.now() + DEVICE_BUDGET_MS;
   const local = (await onDeviceStatus()) === 'available';
   let pass: Awaited<ReturnType<typeof ask>> | null = null;
@@ -293,7 +313,14 @@ export async function judge(profile: SpoilerProfile, items: FeedItem[], allowClo
   const verdicts: JudgeResult['verdicts'] = [];
   for (const [i, it] of items.entries()) {
     const first = pass?.verdicts[i];
-    if (first?.spoiler) { verdicts.push({ key: it.key, spoiler: true, why: first.why, source: 'on_device' }); continue; }
+    if (first?.spoiler) {
+      let agreed = true;
+      if (allowCloud && at && profile.synopses?.length) {
+        agreed = performance.now() < until && (await groundedLook.generateContent(groundedPrompt(profile, it, at)).then((r) => JSON.parse(r.response.text()).kind === 'later', () => false));
+      }
+      verdicts.push({ key: it.key, spoiler: true, why: first.why, source: agreed ? 'on_device' : 'unsure' });
+      continue;
+    }
     let again: { spoiler: boolean; why: string } | undefined;
     if (first && performance.now() < until) {
       again = await (allowCloud ? strictLook : reasonedLook).generateContent(onePrompt(profile, it, allowCloud)).then((r) => JSON.parse(r.response.text()), () => undefined);

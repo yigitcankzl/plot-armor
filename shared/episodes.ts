@@ -40,6 +40,10 @@ function named(text: string, episodes: Titled[]): Titled[] {
 // A watched episode's post that also looks ahead ("S2E4 ... season 3 theories") still goes to the model.
 const LOOKS_AHEAD = /\b(finale|next|later|future|predict\w*|theor\w*|spoil\w*|season ending|upcoming|preview|promo)\b/i;
 
+// Studios don't spoil in an official trailer's title; people reacting to one do.
+const TRAILER = /\bofficial (teaser|trailer)\b/i;
+const ABOUT_IT = /react|breakdown|explained|theor|spoil|finale|ending|leak/i;
+
 export type Rule = 'hide' | 'clear' | 'hint' | null;
 
 /** What the text's episode number or title already decides: past your episode = hide, watched = clear (short titles) or hint. */
@@ -47,6 +51,7 @@ export function episodeRule(text: string, season?: number, episode?: number, epi
   const byNumber = episodeHint(text, season, episode);
   if (byNumber === 'after') return 'hide';
   if (byNumber === 'before') return text.length <= 160 && !LOOKS_AHEAD.test(text) ? 'clear' : 'hint';
+  if (TRAILER.test(text) && text.length <= 160 && !ABOUT_IT.test(text)) return 'clear';
   const hits = season ? named(text, episodes) : [];
   if (!hits.length) return null;
   return hits.some((m) => m.season > season! || (m.season === season && m.episode > (episode ?? 0))) ? 'hide' : 'hint';
@@ -74,5 +79,7 @@ if (typeof process !== 'undefined' && process.argv[1]?.endsWith('episodes.ts')) 
   eq(rule('Severance 2x4 reaction'), 'clear', 'watched number');
   eq(rule('Severance 2x4 and season 3 theories'), 'hint', 'watched number, looks ahead');
   eq(rule('Severance 2x4 to 2x7 recap'), 'hide', 'range past the line');
+  eq(rule('Severance — Season 2 Official Trailer'), 'clear', 'official trailer');
+  eq(rule('Severance Official Trailer reaction and theories'), null, 'talk about a trailer');
   console.log('episodes ok');
 }

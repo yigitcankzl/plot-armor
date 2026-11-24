@@ -79,7 +79,7 @@ async function run(setName: string) {
   const sources = new Map<string, number>();
   const t1 = performance.now();
   for (let i = 0; i < related.length; i += 12) {
-    const r = await judge(profile, related.slice(i, i + 12), allowCloud);
+    const r = await judge(profile, related.slice(i, i + 12), allowCloud, set.at);
     for (const v of r.verdicts) {
       predicted[+v.key] = v.spoiler;
       sources.set(v.source, (sources.get(v.source) ?? 0) + 1);

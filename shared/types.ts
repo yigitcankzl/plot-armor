@@ -20,6 +20,7 @@ export interface SpoilerProfile {
   seen_summary: string; // what the viewer already knows
   spoilers: string[]; // facts the viewer must not learn yet
   known?: string[]; // facts from watched episodes: never spoilers
+  synopses?: { season: number; episode: number; text: string }[]; // watched (last 30) and later, for the on-device closer look
   episodes?: { season: number; episode: number; title: string }[]; // titles that identify an episode by themselves
   source: 'wikipedia' | 'provided' | 'model-knowledge';
   saved?: boolean; // demo only: a stored profile, because the live build failed
