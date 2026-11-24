@@ -14,9 +14,9 @@ const MATCH = [
   { t: 'season preview: five players', s: false },
 ];
 
-type Recorded = { t: string; s: unknown };
+type Recorded = { t: string; s: unknown; by?: 'device' | 'cloud' };
 const harmless = (list: Recorded[]) => list.map(({ t }) => ({ t, s: false })); // "Marrow Bay" is in both; neither spoils the other
-function samples(profile: SpoilerProfile, episode = DEMO_BOUNDARY.episode): Recorded[] | null {
+export function samples(profile: SpoilerProfile, episode = DEMO_BOUNDARY.episode): Recorded[] | null {
   const show = RECORDED[episode]?.items;
   if (profile.show.startsWith(DEMO_TITLE)) return show ? [...show, ...harmless(MATCH)] : null;
   if (/before/i.test(profile.boundary) && profile.show.startsWith('Marrow Bay FC')) return [...MATCH, ...harmless(RECORDED[4].items)];

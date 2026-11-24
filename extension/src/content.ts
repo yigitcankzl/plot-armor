@@ -35,6 +35,7 @@ let allowed = new Set<string>(); // items the user marked "not a spoiler"
 let loaded = false; // shields read from storage at least once
 let shields: Shield[] = []; // all of them, for "what are you watching?"
 let cloudOk = false; // user consented to cloud checks when there is no on-device model
+let labels = false; // "Label posts" in the live panel: a chip on every post saying where it was decided
 const verdicts = new Map<string, Judged>(); // per page, by item key
 const queue: Job[] = []; // text checks (batched)
 const thumbQueue: Job[] = []; // thumbnail checks (one image per prompt), after text
@@ -110,6 +111,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
       on_device: 'Checked on this device',
       in_cloud: 'Checked in the cloud',
       recorded: 'Checked by Gemini, recorded run',
+      recorded_device: 'Checked on device, recorded run',
       rule: 'Names an episode after yours',
       busy: 'The cloud is busy, hidden to be safe',
       unsure: 'On-device AI was not sure, hidden to be safe',
@@ -119,8 +121,26 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
   el.append(ov);
 }
 
+/** Where a post was decided. Drawn with CSS from data-label, like the cards. */
+function chip(el: HTMLElement, source: string | null) {
+  el.querySelector(':scope > .pa-by')?.remove();
+  if (source) el.dataset.ssBy = source;
+  else delete el.dataset.ssBy;
+  const at = source && ({
+    none: ['none', 'No AI needed'], rule: ['none', 'No AI needed'],
+    on_device: ['dev', 'On this device'], in_cloud: ['cloud', 'Cloud'],
+    recorded_device: ['dev', 'On device, recorded run'], recorded: ['cloud', 'Cloud, recorded run'],
+  } as Record<string, [string, string]>)[source];
+  if (!at || !labels || el.shadowRoot) return;
+  const d = document.createElement('div');
+  d.className = `pa-by pa-by-${at[0]}`;
+  d.dataset.label = at[1];
+  el.append(d);
+}
+
 function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler' | 'revealed', a: Active | null = null, j: Judged | null = null) {
   for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = state;
+  chip(el, state === 'safe' ? j?.source ?? 'none' : state === 'spoiler' ? j?.source ?? null : null);
   overlay(el, state === 'pending' || state === 'spoiler' ? a : null, state === 'spoiler' ? j : null);
   badge();
 }
@@ -247,7 +267,7 @@ async function judgeText() {
     const chars = sent.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
     const local = batch.filter((b, i) => !later.includes(b) && ['on_device', 'unsure'].includes(vs[i].source ?? source)).length;
     stats({ hidden, judgedOnDevice: local, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
-    const replay = vs.some((v) => v.source === 'recorded'); // demo feed only, cloud busy
+    const replay = vs.some((v) => v.source?.startsWith('recorded')); // demo feed only, cloud busy
     if (done) panel.batch(done, hidden, replay ? 'recorded' : source, performance.now() - t0, chars, sent.length);
     if (later.length) panel.failed(later.length, 'retry');
   } catch (e) {
@@ -331,10 +351,18 @@ document.addEventListener('click', (e) => {
   }
 }, true);
 
+/** Live panel and post labels on or off: nothing is judged again. */
+async function view() {
+  const got = (await chrome.storage.local.get(['showPanel', 'labels'])) as { showPanel?: boolean; labels?: boolean };
+  labels = !!got.labels && got.showPanel !== false;
+  panel.show(active.length > 0 && got.showPanel !== false, active.map((x) => x.shield.title));
+  for (const el of document.querySelectorAll<HTMLElement>('[data-ss-by]')) chip(el, el.dataset.ssBy!);
+}
+
 async function load() {
   if (optedOut()) return;
-  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk', 'showPanel'])) as {
-    shields?: Shield[]; allowed?: string[]; cloudOk?: boolean; showPanel?: boolean;
+  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk'])) as {
+    shields?: Shield[]; allowed?: string[]; cloudOk?: boolean;
   };
   allowed = new Set(got.allowed ?? []);
   shields = got.shields ?? [];
@@ -342,14 +370,14 @@ async function load() {
   cloudOk = !!got.cloudOk;
   active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);
-  panel.show(active.length > 0 && got.showPanel !== false, active.map((x) => x.shield.title));
+  view();
   generation++;
   verdicts.clear();
   queue.length = 0;
   thumbQueue.length = 0;
   document.querySelectorAll<HTMLElement>('[data-ss-text]').forEach((el) => {
     delete el.dataset.ssText; // re-judge everything
-    if (!active.length) mark(el, 'safe'); // nothing protected any more: take the cards off
+    if (!active.length) mark(el, 'safe'), chip(el, null); // nothing protected any more: take the cards off
   });
   scan();
 }
@@ -358,5 +386,5 @@ let scheduled = 0;
 new MutationObserver(() => {
   if (!scheduled) scheduled = window.setTimeout(() => ((scheduled = 0), scan()), 120);
 }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-chrome.storage.onChanged.addListener((c) => (c.shields || c.cloudOk || c.showPanel) && load());
+chrome.storage.onChanged.addListener((c) => (c.shields || c.cloudOk ? load() : c.showPanel || c.labels ? view() : undefined));
 load();

@@ -6,11 +6,11 @@ html.ss-on :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-ren
   search-telemetry-tracker[view-events="search/view/post"], search-telemetry-tracker[view-events="search/view/comment"], .search-answers-preview-section,
   .thing.link, .search-result-link, .thing.comment > .entry,
   article[data-testid="tweet"], article[data-testid="notification"], [data-testid="trend"], [data-testid^="news_sidebar_article_"],
-  [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > :not(.pa-ov) {
+  [data-ss-item]):not([data-ss="safe"], [data-ss="revealed"]) > :not(.pa-ov, .pa-by) {
   filter: blur(10px) saturate(0.4);
   transition: filter 0.25s ease;
 }
-html.ss-on [data-ss="spoiler"] > :not(.pa-ov) { filter: blur(18px) grayscale(0.7) !important; }
+html.ss-on [data-ss="spoiler"] > :not(.pa-ov, .pa-by) { filter: blur(18px) grayscale(0.7) !important; }
 html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; overflow: clip; border-radius: 12px; }
 
 .pa-ov {
@@ -37,6 +37,12 @@ html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; o
 }
 .pa-show { background: #bbf453; color: #191a17; border-color: #bbf453; }
 .pa-btn:hover { filter: brightness(1.1); }
+
+/* "Label posts": where each post was decided. */
+html.ss-on [data-ss]:has(> .pa-by) { position: relative; }
+.pa-by { position: absolute; left: 8px; top: 8px; z-index: 21; padding: 2px 9px; border-radius: 99px; pointer-events: none; font: 600 11.5px/1.55 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.pa-by::after { content: attr(data-label); }
+.pa-by-none { background: #f3f4f1; color: #33352f; } .pa-by-dev { background: #39d98a; color: #06281a; } .pa-by-cloud { background: #ffc46b; color: #3a2503; }
 
 /* Small tiles (Shorts, compact rows): a single chip. */
 .pa-compact { gap: 6px; padding: 6px; }

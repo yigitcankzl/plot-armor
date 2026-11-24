@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo feed — Plot Armor</title>
 <link rel="icon" href="favicon.png?v=2">
-<link rel="stylesheet" href="demo.css?v=5">
-<link rel="stylesheet" href="js/content.css?v=2">
+<link rel="stylesheet" href="demo.css?v=6">
+<link rel="stylesheet" href="js/content.css?v=3">
 <!-- Three made-up sites on one page. Icons: Tabler Icons, MIT, (c) Paweł Kuna. Photos: CC0, see img/demo/CREDITS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-arrow-big-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4v8h3.586a1 1 0 0 1 .707 1.707l-6.586 6.586a1 1 0 0 1 -1.414 0l-6.586 -6.586a1 1 0 0 1 .707 -1.707h3.586v-8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1" /></symbol>
@@ -45,13 +45,15 @@
 <div class="shell">
   <nav class="side" data-for="videos">
     <a class="on" href="demo.html"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg>Home</a>
-    <a id="play-link" href="demo.html?watch=5"><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg>Hollow Tide E5</a>
-    <p class="about">Made up, like everyone on it, so you can try Plot Armor without an account.</p>
+    <a href="demo.html?view=match"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Matchday</a>
+    <a id="play-link" href="demo.html?watch=5"><span class="pic"><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg></span><b>Hollow Tide</b><span>Next up: episode 5</span></a>
+    <div class="follow"><b>Following</b><span data-i="RR" style="--h:33">Recap Room</span><span data-i="CC" style="--h:112">Couch Critics</span><span data-i="KB" style="--h:288">Kitchen Basics</span><span data-i="TT" style="--h:204">Theory Tide</span><span data-i="RL" style="--h:12">Run Lab</span></div>
+    <p class="about">A made-up site with made-up people, so you can try Plot Armor without an account.</p>
   </nav>
   <main>
     <p class="crumbs" data-for="forum">Boards › Television › Drama › Hollow Tide</p>
     <section id="player" hidden>
-      <div class="screen"><span><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg></span><i></i></div>
+      <div class="screen" aria-hidden="true"><div class="film"><img src="img/demo/set.webp" alt=""><img src="img/demo/trailer.webp" alt=""><img src="img/demo/boat.webp" alt=""></div><i></i><em></em></div>
       <h2 id="now" data-ss-watching></h2>
       <p class="sub">Northlight Studios. Plot Armor notices which episode this is and asks before moving your spoiler line.</p>
     </section>
@@ -74,5 +76,5 @@
   <input id="post-text" aria-label="Write your own post" autocomplete="off">
   <button><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span>Post</span></button>
 </form>
-<script type="module" src="js/demo.js?v=14"></script>
+<script type="module" src="js/demo.js?v=15"></script>
 </html>

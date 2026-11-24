@@ -2,8 +2,11 @@
 // can try it without installing anything. This file only stands in for the extension APIs around it:
 // - sample posts: verdicts recorded from real runs of the extension at every episode (so visitors don't burn the quota)
 // - posts you type: judged live through the same engine page (Firebase AI Logic)
-import { DEMO_TITLE } from '../../shared/demo-show';
-import { emptyStats, type FeedItem, type Shield, type Stats } from '../../shared/types';
+// ?live=1 judges everything live, sample posts too (for filming a real run).
+import { DEMO_MATCH, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_PROFILES } from '../../shared/demo-profile';
+import { emptyStats, type FeedItem, type Shield, type SpoilerProfile, type Stats } from '../../shared/types';
+import { samples } from './demo-backup';
 import { RECORDED } from './recorded';
 
 const embedParams = new URLSearchParams(location.search);
@@ -12,7 +15,11 @@ let episode = clampEp(Number(embedParams.get('ep')));
 export const currentEpisode = () => episode;
 
 const shieldAt = (n: number): Shield => ({ id: 'demo', title: DEMO_TITLE, season: 1, episode: n, active: true, profile: RECORDED[n].profile });
-const store: Record<string, unknown> = { cloudOk: true, showPanel: false, shields: [shieldAt(episode)] };
+const match: Shield = { id: 'demo-match', kind: 'match', title: DEMO_MATCH, active: true, profile: DEMO_PROFILES['demo-match'] };
+const onMatchPage = embedParams.get('view') === 'match';
+const shieldsAt = (n: number) => (onMatchPage ? [shieldAt(n), match] : [shieldAt(n)]);
+const liveRun = embedParams.has('live');
+const store: Record<string, unknown> = { cloudOk: true, showPanel: embedParams.has('panel'), labels: embedParams.has('panel'), shields: shieldsAt(episode) };
 type Change = Record<string, { newValue: unknown }>;
 let listeners: ((c: Change) => void)[] = [];
 async function set(o: Record<string, unknown>) {
@@ -22,7 +29,7 @@ async function set(o: Record<string, unknown>) {
 }
 export async function setEpisode(n: number) {
   episode = clampEp(n);
-  await set({ shields: [shieldAt(episode)] });
+  await set({ shields: shieldsAt(episode) });
 }
 
 // Live engine: the hosted engine page in a hidden frame, created on the first typed post.
@@ -50,10 +57,11 @@ function engine() {
 
 // The automatic tour types this one at episode 4. It was hidden each time it was judged live there (Nov 22-24), and that is replayed.
 const TOUR_POST = "guess who isn't dead after all 👀 #HollowTide";
-const typed = (text: string) => /\byou · (just )?now\b/i.test(text) && !(episode === 4 && text.startsWith(TOUR_POST)); // only these go to a model
+const typed = (text: string) => liveRun || /\byou · (just )?now\b/i.test(text) && !(episode === 4 && text.startsWith(TOUR_POST)); // only these go to a model
 /** A sample post's recorded verdict. Unknown = covered, never a model call. */
-const recorded = (text: string) => text.startsWith(TOUR_POST) ? 'text' :
-  RECORDED[episode].items.filter((r) => text.includes(r.t)).sort((a, b) => b.t.length - a.t.length)[0]?.s ?? 'text';
+const recorded = (text: string, profile: SpoilerProfile): { s: unknown; by?: string } => text.startsWith(TOUR_POST) ? { s: 'text' } :
+  samples(profile, episode)?.filter((r) => text.includes(r.t)).sort((a, b) => b.t.length - a.t.length)[0] ?? { s: 'text' };
+const sourceOf = (r: { by?: string }) => (r.by === 'device' ? 'recorded_device' : 'recorded');
 
 async function sendMessage(msg: any): Promise<unknown> {
   if (msg.type === 'protect') {
@@ -83,14 +91,20 @@ async function sendMessage(msg: any): Promise<unknown> {
     return {
       ok: true,
       result: {
-        source: 'recorded',
-        verdicts: items.map((it) => (typed(it.text)
-          ? { ...(liveBy.get(it.key) ?? { key: it.key, spoiler: true, why: 'not judged' }), source: answer.result.source }
-          : { key: it.key, spoiler: recorded(it.text) === 'text', why: 'recorded' })),
+        source: liveRun ? answer.result.source : 'recorded',
+        verdicts: items.map((it) => {
+          if (typed(it.text)) {
+            const v = liveBy.get(it.key) ?? { key: it.key, spoiler: true, why: 'not judged' };
+            return { ...v, source: v.source ?? answer.result.source };
+          }
+          const r = recorded(it.text, p.profile);
+          return { key: it.key, spoiler: r.s === 'text', why: 'recorded', source: sourceOf(r) };
+        }),
       },
     };
   }
-  if (msg.method === 'judgeImage') return { ok: true, result: { spoiler: recorded(p.text) === 'image', why: 'recorded', source: 'recorded', sentBytes: 0 } };
+  if (msg.method === 'judgeImage' && liveRun) return (await engine())('judgeImage', p);
+  if (msg.method === 'judgeImage') return { ok: true, result: { spoiler: recorded(p.text, p.profile).s === 'image', why: 'recorded', source: sourceOf(recorded(p.text, p.profile)), sentBytes: 0 } };
   return { ok: false, error: 'not available here' };
 }
 

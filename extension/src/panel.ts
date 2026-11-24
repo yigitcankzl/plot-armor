@@ -10,6 +10,7 @@ header b { flex: 1; font-size: 12.5px; }
 .chip { font-size: 10.5px; padding: 2px 8px; border-radius: 99px; background: #1d222c; color: #8b91a1; white-space: nowrap; }
 .chip.dev { color: #39d98a; } .chip.cloud { color: #ffc46b; } .chip.off { color: #bbf453; }
 button { all: unset; cursor: pointer; color: #8b91a1; padding: 0 2px; font-size: 14px; }
+.lab { font-size: 11.5px; color: #bbf453; white-space: nowrap; } .shows { display: flex; justify-content: space-between; gap: 10px; }
 .body { padding: 0 12px 10px; }
 .shows { color: #8b91a1; margin-bottom: 6px; }
 .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
@@ -30,7 +31,7 @@ let root: ShadowRoot;
 const n = { cleared: 0, ai: 0, sent: 0, hidden: 0 };
 let lastSource: Source = '';
 
-const where = (s: Source) => (s === 'on_device' ? ['dev', 'on this device'] : s === 'in_cloud' ? ['cloud', 'in the cloud'] : s === 'recorded' ? ['cloud', 'from a recorded run (cloud busy)'] : ['bad', 'not checked']);
+const where = (s: Source) => (s === 'on_device' ? ['dev', 'on this device'] : s === 'in_cloud' ? ['cloud', 'in the cloud'] : s === 'recorded' ? ['cloud', 'from a recorded run'] : ['bad', 'not checked']);
 const fmtBytes = (b: number) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
 const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
 
@@ -44,6 +45,7 @@ function render() {
   if (!navigator.onLine) [chip.className, chip.textContent] = ['chip off', lastSource === 'on_device' ? 'Offline · still on-device' : 'Offline'];
   else if (lastSource === 'on_device') [chip.className, chip.textContent] = ['chip dev', 'On this device'];
   else if (lastSource === 'in_cloud') [chip.className, chip.textContent] = ['chip cloud', 'Cloud'];
+  else if (lastSource.startsWith('recorded')) [chip.className, chip.textContent] = ['chip cloud', 'Recorded run'];
 }
 
 function log(html: string) {
@@ -62,18 +64,22 @@ export const panel = {
       root = host.attachShadow({ mode: 'closed' });
       root.innerHTML = `<style>${CSS}</style><div class="box"><header><b>Plot Armor · live</b><span class="chip">Starting…</span>
         <button title="Hide panel (turn it back on in the extension menu)">×</button></header>
-        <div class="body"><div class="shows"></div>
+        <div class="body"><div class="shows"><span></span><button class="lab">Label posts</button></div>
         <div class="nums"><div><b id="c">0</b><span>cleared locally</span></div><div><b id="a">0</b><span>AI checks</span></div>
         <div><b id="s">0 B</b><span>feed sent</span></div><div><b id="h">0</b><span>hidden</span></div></div><ol></ol></div></div>`;
       $('header').onclick = (e) => {
         if ((e.target as HTMLElement).tagName === 'BUTTON') chrome.storage.local.set({ showPanel: false });
         else $('.box').classList.toggle('min');
       };
+      ($('.lab') as HTMLElement).onclick = async () => {
+        const { labels } = await chrome.storage.local.get('labels');
+        chrome.storage.local.set({ labels: !labels });
+      };
       addEventListener('online', render);
       addEventListener('offline', render);
       (document.body ?? document.documentElement).append(host);
     }
-    $('.shows').textContent = `Protecting: ${titles.join(', ')}`;
+    $('.shows span').textContent = `Protecting: ${titles.join(', ')}`;
     render();
   },
   cleared(count: number) {

@@ -50,13 +50,31 @@
   .hero .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
   .hero .meta { font-size: 15px; color: var(--ink-2); margin-top: 18px; }
 
-  .stage { position: relative; padding-bottom: 96px; }
-  .cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; transition: transform .8s cubic-bezier(.4, .1, .2, 1); transform: translate(600px, 200px); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
+  .stage { position: relative; padding-bottom: 96px; overflow-x: clip; }
+  .cursor { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; transition: transform .8s cubic-bezier(.4, .1, .2, 1); transform: translate(600px, 200px); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
   .cursor svg { display: block; transition: scale .12s; transform-origin: 4px 2px; }
   .cursor.down svg { scale: .8; }
   .cursor::before { content: ""; position: absolute; left: -15px; top: -17px; width: 38px; height: 38px; border-radius: 50%; background: var(--brand); opacity: 0; scale: .3; }
   .cursor.down::before { opacity: .75; scale: 1; transition: scale .2s, opacity .1s; }
-  #tour { flex: none; border: 0; border-radius: 999px; padding: 6px 14px; background: var(--brand); color: #191a17; font: 600 13px/1.4 Inter, system-ui, sans-serif; cursor: pointer; }
+  /* The window is played like an episode: a subtitle line and a scrubber with scenes. */
+  .view { position: relative; overflow: hidden; background: #fff; }
+  .cam { position: relative; transform-origin: 0 0; transition: transform .95s cubic-bezier(.45, .05, .2, 1); }
+  .deck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; align-items: center; padding: 14px 18px 12px; background: #121312; color: #fff; }
+  #tour { all: unset; box-sizing: border-box; grid-row: span 2; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--brand); color: #191a17; cursor: pointer; }
+  #tour:hover { background: #a9e53c; } #tour:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #tour svg { width: 20px; height: 20px; display: block; } #tour .pause, .playing #tour .go { display: none; } .playing #tour .pause { display: block; }
+  .deck .cap { margin: 0; min-height: 1.35em; font-size: clamp(17px, 2vw, 23px); line-height: 1.35; letter-spacing: -.02em; text-align: left; text-wrap: balance; }
+  .scenes { display: flex; gap: 5px; }
+  .scenes button { all: unset; flex: 1; min-width: 0; padding: 5px 0 1px; cursor: pointer; color: #9a9c95; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scenes button::before { content: ""; display: block; height: 4px; margin-bottom: 4px; border-radius: 2px; background: linear-gradient(var(--brand) 0 0) 0 / calc(var(--p, 0) * 100%) 100% no-repeat #3c3e39; transition: height .12s; }
+  .scenes button:hover { color: #fff; } .scenes button:hover::before { height: 6px; margin-bottom: 2px; }
+  .scenes [aria-current="true"] { color: #fff; } .scenes button:focus-visible { outline: 2px solid var(--brand); border-radius: 4px; }
+  .endcard { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; text-align: center; background: rgba(18, 19, 18, .93); color: #fff; animation: fade .5s ease; }
+  .endcard[hidden] { display: none; } .endcard img { width: 76px; height: 76px; } .endcard p { margin: 0; font-size: clamp(28px, 4vw, 48px); font-weight: 700; line-height: 1.05; letter-spacing: -.04em; }
+  .endcard .pill.line { background: none; color: #fff; border-color: #6a6d64; font-family: inherit; cursor: pointer; } .endcard div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  @keyframes fade { from { opacity: 0; } }
+  .present nav.top, .present main > :not(#try), .present footer, .present .cap.small { display: none; }
+  .present, .present body { overflow: hidden; background: #dfe2da; } .present #try { max-width: none; padding: 14px 26px 0; } .present .ctl { margin-bottom: 12px; } .present .window { max-width: none; } .present .view, .present .view iframe#win { height: calc(100vh - 272px); }
   .ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 26px; }
   .seg { display: inline-flex; align-items: center; padding: 4px; background: var(--paper-2); border: 1px solid var(--hair); border-radius: 999px; }
   .seg button { all: unset; cursor: pointer; white-space: nowrap; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
@@ -77,7 +95,6 @@
   .btabs button:hover { color: #fff; }
   .btabs [aria-selected="true"] { background: #3c3e39; color: #fff; }
   .btabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-  .chrome #tour { margin-bottom: 8px; }
   .addr { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #3c3e39; }
   #ext { all: unset; position: relative; cursor: pointer; flex: none; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 8px; }
   #ext:hover, #ext[aria-expanded="true"] { background: #55584f; }
@@ -85,11 +102,11 @@
   #ext svg { width: 21px; height: 21px; display: block; }
   #ext:disabled { cursor: default; background: none; } #ext:disabled svg { filter: grayscale(1); opacity: .4; }
   #ext b { position: absolute; right: -5px; bottom: -3px; min-width: 17px; padding: 0 3px; box-sizing: border-box; border-radius: 5px; background: #bbf453; color: #191a17; font: 700 11px/15px Inter, system-ui, sans-serif; text-align: center; }
-  .window .pop { position: absolute; right: 10px; z-index: 3; width: 360px; max-width: calc(100% - 20px); height: 200px; border-radius: 12px; background: #141513; box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px #4b4d48; animation: pop .16s ease; }
+  .window .pop { position: absolute; right: 10px; top: 6px; z-index: 3; width: 360px; max-width: calc(100% - 20px); height: 200px; border-radius: 12px; background: #141513; box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px #4b4d48; animation: pop .16s ease; }
   @keyframes pop { from { opacity: 0; transform: translateY(-6px); } }
   @media (prefers-reduced-motion: reduce) { .window .pop { animation: none; } }
   .addr span { flex: 1; min-width: 0; display: block; padding: 5px 16px; border-radius: 99px; background: #2b2c29; color: #c3c5be; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .window iframe { display: block; width: 100%; height: min(680px, 78vh); border: 0; background: #fff; }
+  .window iframe { display: block; width: 100%; height: clamp(420px, calc(100vh - 372px), 680px); border: 0; background: #fff; }
   .cap { text-align: center; font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin: 24px auto 0; }
   .cap.small { max-width: 46em; margin-top: 8px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 
@@ -174,15 +191,16 @@
   footer a { color: #e6e7e3; text-decoration: none; }
   footer a:hover { color: var(--brand); }
 
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .post .txt, .post .who, .post .veil, .say span { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cam, .cursor { transition: none; } .post .txt, .post .who, .post .veil, .say span { transition: none; } }
   @media (max-width: 900px) {
     .links { display: none; }
     nav.top .wrap { justify-content: space-between; }
     .steps, .grid, .two, .nums { grid-template-columns: 1fr; }
     .track { grid-template-columns: repeat(4, 1fr); row-gap: 18px; }
     .hero { padding-block: 64px 40px; }
+    .scenes button { font-size: 0; padding-bottom: 8px; } .deck { grid-template-columns: auto minmax(0, 1fr); padding: 12px; gap: 4px 12px; } .deck .cap { min-height: 2.7em; }
   }
-  @media (max-width: 520px) { .chrome > i { display: none; } .btabs { margin-left: 0; } .btabs button { padding: 9px 9px 10px; font-size: 13px; } .btabs button::before { margin-right: 6px; } .chrome { flex-wrap: wrap; } .chrome #tour { order: -1; flex: 1 0 100%; } .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 11px; font-size: 14px; } .eps button { padding: 8px 10px; } }
+  @media (max-width: 520px) { .chrome > i { display: none; } .btabs { margin-left: 0; } .btabs button { padding: 9px 9px 10px; font-size: 13px; } .btabs button::before { margin-right: 6px; } .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 11px; font-size: 14px; } .eps button { padding: 8px 10px; } }
 </style>
 
 <nav class="top" id="nav">
@@ -220,12 +238,17 @@
       <div class="seg eps" role="group" aria-label="Last episode you watched"><span>I've watched up to</span></div>
     </div>
     <div class="window">
-      <div class="chrome"><i></i><i></i><i></i><div class="btabs" role="tablist" aria-label="Demo sites"><button type="button" role="tab" data-site="videos" aria-selected="true">Testcard</button><button type="button" role="tab" data-site="posts" aria-selected="false">Murmur</button><button type="button" role="tab" data-site="forum" aria-selected="false">Longtable</button></div><button type="button" id="tour">Play the demo</button></div>
+      <div class="chrome"><i></i><i></i><i></i><div class="btabs" role="tablist" aria-label="Demo sites"><button type="button" role="tab" data-site="videos" aria-selected="true">Testcard</button><button type="button" role="tab" data-site="posts" aria-selected="false">Murmur</button><button type="button" role="tab" data-site="forum" aria-selected="false">Longtable</button></div></div>
       <div class="addr"><span id="url">testcard.example</span><button type="button" id="ext" aria-expanded="false" aria-label="Plot Armor"><svg viewBox="0 0 128 128" aria-hidden="true"><path d="M64 6 L112 24 V60 C112 92 90 112 64 122 C38 112 16 92 16 60 V24 Z" fill="#191a17" stroke="#bbf453" stroke-width="6" stroke-linejoin="round"/><path d="M34 60 C46 76 82 76 94 60" fill="none" stroke="#bbf453" stroke-width="9" stroke-linecap="round"/><g stroke="#bbf453" stroke-width="7" stroke-linecap="round"><line x1="44" y1="75" x2="38" y2="86"/><line x1="64" y1="79" x2="64" y2="91"/><line x1="84" y1="75" x2="90" y2="86"/></g></svg><b hidden></b></button></div>
-      <iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe>
+      <div class="view"><div class="cam"><iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe></div>
+        <div class="endcard" id="end" hidden><img src="favicon.png?v=2" alt=""><p>Watch it first.<br>Your feed can wait.</p><div><a class="pill fill" href="#get">Get the extension</a><button type="button" class="pill line" id="takeover">Try it yourself</button></div></div></div>
+      <div class="deck">
+        <button type="button" id="tour" aria-label="Play the demo"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg></button>
+        <p class="cap" id="cap" role="status">Loading the demo site</p>
+        <div class="scenes" role="group" aria-label="Scenes of the demo"></div>
+      </div>
     </div>
-    <p class="cap" id="cap" role="status">Loading the demo site</p>
-    <p class="cap small">Click the shield at the top right for the popup, press Show on a card, watch episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has an on-device model and otherwise in the cloud.</p>
+    <p class="cap small">Click anywhere in the window to take over: press Show on a card, start episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has an on-device model and otherwise in the cloud.</p>
   </section>
 
   <section class="say">
@@ -276,7 +299,7 @@
         <div><h3>Notices what you're watching</h3><p>Open episode 5 and it asks whether to move your line there. It never moves it on its own.</p></div>
         <div><h3>Hides match results</h3><p>Watching the game later? Scores, goals and red cards stay hidden until you mark it watched.</p></div>
         <div><h3>Catches you up</h3><p>"Where was I?" writes a recap from the episodes you've already seen, and stops right there.</p></div>
-        <div><h3>Shows its work</h3><p>A small panel on the page counts what was checked, where, and how many bytes of your feed left the computer.</p></div>
+        <div><h3>Shows its work</h3><p>A small panel on the page counts what was checked, where, and how many bytes left the computer. Turn on its labels and every post says who read it.</p></div>
         <div><h3>Takes corrections</h3><p>Every hidden post has Show and Not a spoiler. Your call always wins.</p></div>
       </div>
     </div>
@@ -352,6 +375,9 @@
   // The try-it window: the demo site with the extension's own content script running inside it.
   const win = document.getElementById('win'), capEl = document.getElementById('cap'), epsBox = document.querySelector('.eps');
   let mode = '', episode = 4, site = 'videos';
+  const pageArgs = new URLSearchParams(location.search), extra = ['live'].filter((k) => pageArgs.has(k)).map((k) => `&${k}=1`).join('');
+  if (pageArgs.has('present')) document.documentElement.classList.add('present'); // full-screen, for filming
+  if (extra) win.src += extra;
   const URLS = { videos: 'testcard.example', posts: 'murmur.example/tag/HollowTide', forum: 'longtable.example/hollow-tide/1x04-driftwood' };
   const siteBtns = [...document.querySelectorAll('[data-site]')];
   const paintSite = () => { siteBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.site === site))); document.getElementById('url').textContent = URLS[site]; };
@@ -374,9 +400,7 @@
       fit();
       d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePop(); ext.focus(); } });
     };
-    const frame = document.querySelector('.window');
-    pop.style.top = `${ext.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 6}px`;
-    frame.append(pop);
+    document.querySelector('.cam').append(pop);
     ext.setAttribute('aria-expanded', 'true');
   }
   ext.onclick = () => (pop ? closePop() : openPop());
@@ -399,13 +423,14 @@
     ext.disabled = !!mode; // the extension is not running in the other two
     if (mode) badge(0);
   }
-  modeBtns.forEach((b) => (b.onclick = () => {
-    if (b.dataset.mode === mode) return;
-    mode = b.dataset.mode;
+  function go(m, query = '') { // reload the window in one of the three modes
+    mode = m;
     closePop();
     paintCtl();
-    win.contentWindow.location.replace(`demo.html?embed=1&tab=${site}&ep=${episode}${mode ? `&mode=${mode}` : ''}`);
-  }));
+    paintSite();
+    win.contentWindow.location.replace(`demo.html?embed=1&tab=${site}&ep=${episode}${mode ? `&mode=${mode}` : ''}${extra}${query}`);
+  }
+  modeBtns.forEach((b) => (b.onclick = () => b.dataset.mode !== mode && go(b.dataset.mode)));
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== win.contentWindow || e.data?.pa !== 'state') return;
     const { hidden, total, pending } = e.data;
@@ -416,7 +441,7 @@
       : mode === 'off' ? `Nothing is hidden. ${total} posts, spoilers included.`
       : mode === 'keyword' ? `The keyword blocker hid ${hidden} of ${total}. It can't tell old episodes from new ones.`
       : `Plot Armor hid ${hidden} of ${total} for someone who has seen episode ${episode}.`;
-    if (capEl.textContent !== text) capEl.textContent = text;
+    if (!document.querySelector('.playing') && capEl.textContent !== text) capEl.textContent = text; // the tour writes its own
   });
   paintCtl();
 
@@ -494,5 +519,5 @@
     })();
   }
 </script>
-<script src="tour.js?v=3"></script>
+<script src="tour.js?v=4"></script>
 </html>
