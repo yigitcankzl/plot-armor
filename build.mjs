@@ -28,12 +28,15 @@ cpSync('extension/static', 'extension/dist', { recursive: true }); // manifest, 
 const mf = 'extension/dist/manifest.json'; // the demo feed page lives on the engine origin
 writeFileSync(mf, readFileSync(mf, 'utf8').replaceAll('__ENGINE_ORIGIN__', cfg.engineOrigin.replace(/:\d+$/, '')) /* match patterns take no port */);
 
+cpSync('extension/static/popup.html', 'web/public/js/popup/popup.html'); // the same window opens the real popup
+cpSync('extension/static/popup.css', 'web/public/js/popup/popup.css');
 cpSync('extension/static/content.css', 'web/public/js/content.css'); // the try-it window on the landing page uses the same cards
 
 const builds = [
   { ...common, entryPoints: ['extension/src/content.ts'], outfile: 'extension/dist/content.js', format: 'iife' },
   { ...common, entryPoints: ['extension/src/background.ts'], outfile: 'extension/dist/background.js', format: 'esm' },
   { ...common, entryPoints: ['extension/src/offscreen.ts', 'extension/src/popup.ts'], outdir: 'extension/dist', format: 'esm' },
+  { ...common, entryPoints: ['web/src/popup-live.ts'], outfile: 'web/public/js/popup/popup.js', format: 'esm' },
   { ...common, entryPoints: ['web/src/engine.ts', 'web/src/setup.ts', 'web/src/demo.ts', 'web/src/eval.ts'], outdir: 'web/public/js', format: 'esm' },
 ];
 

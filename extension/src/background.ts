@@ -53,10 +53,18 @@ async function protect(s: Shield) {
 }
 let shieldChain: Promise<unknown> = Promise.resolve();
 
-chrome.runtime.onMessage.addListener((msg, _sender, send) => {
+chrome.runtime.onMessage.addListener((msg, sender, send) => {
   if (msg?.target === 'offscreen') return; // meant for the offscreen document
   if (msg?.type === 'stats') {
     statsChain = statsChain.then(() => addStats(msg.delta));
+    return;
+  }
+  if (msg?.type === 'badge') {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) return;
+    chrome.action.setBadgeBackgroundColor({ tabId, color: '#bbf453' });
+    chrome.action.setBadgeTextColor({ tabId, color: '#191a17' });
+    chrome.action.setBadgeText({ tabId, text: msg.n ? String(msg.n) : '' });
     return;
   }
   if (msg?.type === 'protect') {

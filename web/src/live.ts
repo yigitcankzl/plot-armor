@@ -3,7 +3,7 @@
 // - sample posts: verdicts recorded from real runs of the extension at every episode (so visitors don't burn the quota)
 // - posts you type: judged live through the same engine page (Firebase AI Logic)
 import { DEMO_TITLE } from '../../shared/demo-show';
-import type { FeedItem, Shield } from '../../shared/types';
+import { emptyStats, type FeedItem, type Shield, type Stats } from '../../shared/types';
 import { RECORDED } from './recorded';
 
 const embedParams = new URLSearchParams(location.search);
@@ -14,7 +14,7 @@ export const currentEpisode = () => episode;
 const shieldAt = (n: number): Shield => ({ id: 'demo', title: DEMO_TITLE, season: 1, episode: n, active: true, profile: RECORDED[n].profile });
 const store: Record<string, unknown> = { cloudOk: true, showPanel: false, shields: [shieldAt(episode)] };
 type Change = Record<string, { newValue: unknown }>;
-const listeners: ((c: Change) => void)[] = [];
+let listeners: ((c: Change) => void)[] = [];
 async function set(o: Record<string, unknown>) {
   Object.assign(store, o);
   const c: Change = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { newValue: v }]));
@@ -57,10 +57,22 @@ const recorded = (text: string) => text.startsWith(TOUR_POST) ? 'text' :
 
 async function sendMessage(msg: any): Promise<unknown> {
   if (msg.type === 'protect') {
-    await setEpisode(msg.shield.episode);
+    if (msg.shield.id === 'demo') await setEpisode(msg.shield.episode);
+    else if (msg.shield.id !== 'demo-match') return { ok: false, error: 'this window only knows the demo show. Install the extension to add your own' };
     return { ok: true };
   }
-  if (msg.type !== 'engine') return undefined; // stats: no counters here
+  if (msg.type === 'stats') {
+    const stats = { ...emptyStats(), ...(store.stats as Stats) } as any;
+    for (const [k, v] of Object.entries(msg.delta)) stats[k] += v;
+    return set({ stats });
+  }
+  if (msg.type !== 'engine') return undefined; // the toolbar badge is drawn by the page around this window
+  if (msg.method === 'status') {
+    const LM = (window as any).LanguageModel; // asked directly: loading the engine page just for this would be a waste
+    const en = [{ type: 'text', languages: ['en'] }];
+    return { ok: true, result: { onDevice: LM ? await LM.availability({ expectedInputs: en, expectedOutputs: en }).catch(() => 'unavailable') : 'no-api' } };
+  }
+  if (msg.method === 'recap') return (await engine())('recap', msg.params); // live, in the cloud
   const p = msg.params;
   if (msg.method === 'judge') {
     const items = p.items as FeedItem[];
@@ -87,8 +99,9 @@ const attach = Element.prototype.attachShadow;
 Element.prototype.attachShadow = function (init) { return attach.call(this, { ...init, mode: 'open' }); };
 
 const api = {
-  storage: { local: { get: async (k: string | string[]) => Object.fromEntries([k].flat().map((x) => [x, store[x]])), set }, onChanged: { addListener: (l: (c: Change) => void) => listeners.push(l) } },
+  storage: { local: { get: async (k: string | string[]) => Object.fromEntries([k].flat().map((x) => [x, store[x]])), set }, onChanged: { addListener: (l: (c: Change) => void) => listeners.push(l), removeListener: (l: unknown) => { listeners = listeners.filter((x) => x !== l); } } },
   runtime: { sendMessage },
 };
 (window as any).chrome = Object.assign((window as any).chrome ?? {}, api);
+(window as any).paApi = api; // for the popup (popup-live.ts)
 await import('../../extension/src/content');

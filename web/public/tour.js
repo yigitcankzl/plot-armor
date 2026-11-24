@@ -1,7 +1,7 @@
 // Plays the try-it window by itself: a drawn cursor presses the real controls. Stops for good when a person
 // clicks or types in it, pauses off screen, and never starts with reduced motion. Makes no model calls.
 (() => {
-  const win = document.getElementById('win'), frame = document.querySelector('.window'), btn = document.getElementById('tour'), ctl = document.querySelector('.ctl');
+  const win = document.getElementById('win'), frame = document.querySelector('.window'), btn = document.getElementById('tour'), ctl = document.querySelector('.ctl'), ext = document.getElementById('ext');
   const cur = Object.assign(document.createElement('div'), { className: 'cursor', hidden: true });
   cur.setAttribute('aria-hidden', 'true');
   cur.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 2l15 11.2-7 .9 4 7-3 1.6-3.9-7L4 20z" fill="#191a17" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -50,6 +50,7 @@
         await press(mode(''), false); await settled(); await wait(1700);           // covered
         const hidden = doc().querySelector('#feed [data-ss="spoiler"] .pa-show');
         if (hidden) { await move(hidden, true); await wait(900); }
+        await press(ext, false); await wait(2600); await press(ext, false);        // the popup behind the toolbar icon
         const input = doc().getElementById('post-text');                           // type a spoiler with no names in it
         await move(input, true);
         for (const ch of "guess who isn't dead after all 👀 #HollowTide") { input.value += ch; await wait(38); }
@@ -82,7 +83,7 @@
   const watch = () => { for (const t of ['pointerdown', 'keydown']) { try { win.contentDocument.addEventListener(t, human, true); } catch {} } };
   win.addEventListener('load', watch);
   watch();
-  for (const t of ['pointerdown', 'keydown']) for (const el of [ctl, document.querySelector('.btabs')]) el.addEventListener(t, human, true);
+  for (const t of ['pointerdown', 'keydown']) for (const el of [ctl, ext, document.querySelector('.btabs')]) el.addEventListener(t, human, true);
   btn.onclick = () => (cur.hidden ? play() : stop());
   let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   new IntersectionObserver(([en]) => {

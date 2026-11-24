@@ -122,6 +122,17 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
 function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler' | 'revealed', a: Active | null = null, j: Judged | null = null) {
   for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = state;
   overlay(el, state === 'pending' || state === 'spoiler' ? a : null, state === 'spoiler' ? j : null);
+  badge();
+}
+
+/** The number on the toolbar icon: spoilers hidden on this page right now. */
+let badgeTimer = 0, badgeShown = -1;
+function badge() {
+  badgeTimer ||= window.setTimeout(() => {
+    badgeTimer = 0;
+    const n = [...document.querySelectorAll<HTMLElement>('[data-ss="spoiler"]')].filter((el) => el.offsetParent && !el.parentElement?.closest('[data-ss="spoiler"]')).length;
+    if (n !== badgeShown) chrome.runtime.sendMessage({ type: 'badge', n: (badgeShown = n) });
+  }, 200);
 }
 
 const optedOut = () => document.documentElement.dataset.ssOff !== undefined; // our demo's keyword-blocker comparison mode
@@ -261,7 +272,7 @@ async function judgeThumb() {
     j = { spoiler: r.result.spoiler, source: r.result.source, by: 'image' };
     if (j.spoiler) console.debug('[Plot Armor] thumbnail hidden:', r.result.why);
     const sent = r.result.sentBytes ?? 0;
-    stats({ hidden: Number(j.spoiler), cloudCalls: j.source === 'on_device' ? 0 : 1, cloudFeedChars: sent });
+    stats({ hidden: Number(j.spoiler), cloudCalls: Number(j.source === 'in_cloud'), cloudFeedChars: sent });
     panel.thumb(j.spoiler, j.source, performance.now() - t0, sent);
   } catch (e) {
     // The text was already judged safe; an unreadable thumbnail shouldn't hide it.
@@ -336,7 +347,10 @@ async function load() {
   verdicts.clear();
   queue.length = 0;
   thumbQueue.length = 0;
-  document.querySelectorAll<HTMLElement>('[data-ss-text]').forEach((el) => delete el.dataset.ssText); // re-judge everything
+  document.querySelectorAll<HTMLElement>('[data-ss-text]').forEach((el) => {
+    delete el.dataset.ssText; // re-judge everything
+    if (!active.length) mark(el, 'safe'); // nothing protected any more: take the cards off
+  });
   scan();
 }
 

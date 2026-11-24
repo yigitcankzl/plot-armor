@@ -67,7 +67,7 @@
   .seg button:focus-visible { outline: 3px solid var(--brand-deep); }
   .eps span { padding: 0 6px 0 14px; font-size: 15px; color: var(--ink-2); }
   .eps button { padding: 8px 11px; }
-  .window { max-width: 1120px; margin: 0 auto; border-radius: 14px; background: #20211e; box-shadow: 0 40px 90px -20px rgba(18, 22, 10, .45), 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
+  .window { position: relative; max-width: 1120px; margin: 0 auto; border-radius: 14px; background: #20211e; box-shadow: 0 40px 90px -20px rgba(18, 22, 10, .45), 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
   .chrome { display: flex; align-items: center; gap: 8px; padding: 9px 14px 0; background: #2b2c29; }
   .chrome > i { width: 12px; height: 12px; border-radius: 50%; background: #4b4d48; }
   .btabs { display: flex; flex: 1; gap: 2px; margin-left: 12px; align-self: end; min-width: 0; }
@@ -78,8 +78,17 @@
   .btabs [aria-selected="true"] { background: #3c3e39; color: #fff; }
   .btabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
   .chrome #tour { margin-bottom: 8px; }
-  .addr { padding: 8px 14px; background: #3c3e39; }
-  .addr span { display: block; padding: 5px 16px; border-radius: 99px; background: #2b2c29; color: #c3c5be; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .addr { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #3c3e39; }
+  #ext { all: unset; position: relative; cursor: pointer; flex: none; width: 34px; height: 30px; display: grid; place-items: center; border-radius: 8px; }
+  #ext:hover, #ext[aria-expanded="true"] { background: #55584f; }
+  #ext:focus-visible { outline: 2px solid var(--brand); }
+  #ext svg { width: 21px; height: 21px; display: block; }
+  #ext:disabled { cursor: default; background: none; } #ext:disabled svg { filter: grayscale(1); opacity: .4; }
+  #ext b { position: absolute; right: -5px; bottom: -3px; min-width: 17px; padding: 0 3px; box-sizing: border-box; border-radius: 5px; background: #bbf453; color: #191a17; font: 700 11px/15px Inter, system-ui, sans-serif; text-align: center; }
+  .window .pop { position: absolute; right: 10px; z-index: 3; width: 360px; max-width: calc(100% - 20px); height: 200px; border-radius: 12px; background: #141513; box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 0 0 1px #4b4d48; animation: pop .16s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .window .pop { animation: none; } }
+  .addr span { flex: 1; min-width: 0; display: block; padding: 5px 16px; border-radius: 99px; background: #2b2c29; color: #c3c5be; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .window iframe { display: block; width: 100%; height: min(680px, 78vh); border: 0; background: #fff; }
   .cap { text-align: center; font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin: 24px auto 0; }
   .cap.small { max-width: 46em; margin-top: 8px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
@@ -212,11 +221,11 @@
     </div>
     <div class="window">
       <div class="chrome"><i></i><i></i><i></i><div class="btabs" role="tablist" aria-label="Demo sites"><button type="button" role="tab" data-site="videos" aria-selected="true">Testcard</button><button type="button" role="tab" data-site="posts" aria-selected="false">Murmur</button><button type="button" role="tab" data-site="forum" aria-selected="false">Longtable</button></div><button type="button" id="tour">Play the demo</button></div>
-      <div class="addr"><span id="url">testcard.example</span></div>
+      <div class="addr"><span id="url">testcard.example</span><button type="button" id="ext" aria-expanded="false" aria-label="Plot Armor"><svg viewBox="0 0 128 128" aria-hidden="true"><path d="M64 6 L112 24 V60 C112 92 90 112 64 122 C38 112 16 92 16 60 V24 Z" fill="#191a17" stroke="#bbf453" stroke-width="6" stroke-linejoin="round"/><path d="M34 60 C46 76 82 76 94 60" fill="none" stroke="#bbf453" stroke-width="9" stroke-linecap="round"/><g stroke="#bbf453" stroke-width="7" stroke-linecap="round"><line x1="44" y1="75" x2="38" y2="86"/><line x1="64" y1="79" x2="64" y2="91"/><line x1="84" y1="75" x2="90" y2="86"/></g></svg><b hidden></b></button></div>
       <iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe>
     </div>
     <p class="cap" id="cap" role="status">Loading the demo site</p>
-    <p class="cap small">Press Show on a card, watch episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has an on-device model and otherwise in the cloud.</p>
+    <p class="cap small">Click the shield at the top right for the popup, press Show on a card, watch episode 5, or type your own post. Sample posts use verdicts recorded from real runs; what you type is judged live by Gemini, on your computer if Chrome has an on-device model and otherwise in the cloud.</p>
   </section>
 
   <section class="say">
@@ -313,7 +322,7 @@
       <ol class="steps">
         <li><h3>Download</h3><p>Get <a href="plot-armor.zip" download>plot-armor.zip</a> and unzip it. A Chrome Web Store listing is on the way.</p></li>
         <li><h3>Load it in Chrome</h3><p>Open <code>chrome://extensions</code>, turn on Developer mode, choose Load unpacked and pick the unzipped folder.</p></li>
-        <li><h3>Try the demo</h3><p>Click the Plot Armor icon, then Try it on the demo feed. No login, no keys.</p></li>
+        <li><h3>Try the demo</h3><p>Pin Plot Armor from the puzzle icon at the top right of Chrome. Click the shield, then Try it on the demo feed. No login, no keys.</p></li>
       </ol>
       <div class="cta">
         <a class="pill fill" href="plot-armor.zip" download>Download plot-armor.zip</a>
@@ -348,6 +357,34 @@
   const paintSite = () => { siteBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.site === site))); document.getElementById('url').textContent = URLS[site]; };
   let sitePick = 0; // a page reload may report the old site for a moment
   siteBtns.forEach((b) => (b.onclick = () => { sitePick = Date.now(); site = b.dataset.site; paintSite(); win.contentWindow.postMessage({ pa: 'tab', value: site }, location.origin); }));
+  // The toolbar icon: its number is what's hidden on the page, a click opens the extension's own popup.
+  const ext = document.getElementById('ext'), extN = ext.querySelector('b');
+  let pop = null;
+  function badge(n) { extN.hidden = !n; extN.textContent = n || ''; ext.setAttribute('aria-label', `Plot Armor, ${n} spoilers hidden on this page`); }
+  function closePop() { pop?.remove(); pop = null; ext.setAttribute('aria-expanded', 'false'); }
+  function openPop() {
+    if (!win.contentWindow.paApi) return; // still loading
+    pop = Object.assign(document.createElement('iframe'), { className: 'pop', title: 'Plot Armor popup', src: 'js/popup/popup.html', allow: 'language-model' });
+    pop.onload = () => {
+      const d = pop.contentDocument;
+      d.body.style.width = '100%'; // narrower than a real popup on phones
+      const fit = () => { if (pop) pop.style.height = `${Math.min(d.body.scrollHeight, win.clientHeight - 14)}px`; };
+      new ResizeObserver(fit).observe(d.body);
+      new MutationObserver(fit).observe(d.body, { childList: true, subtree: true, attributes: true });
+      fit();
+      d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePop(); ext.focus(); } });
+    };
+    const frame = document.querySelector('.window');
+    pop.style.top = `${ext.getBoundingClientRect().bottom - frame.getBoundingClientRect().top + 6}px`;
+    frame.append(pop);
+    ext.setAttribute('aria-expanded', 'true');
+  }
+  ext.onclick = () => (pop ? closePop() : openPop());
+  addEventListener('pointerdown', (e) => { if (!ext.contains(e.target)) closePop(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+  const watchPage = () => win.contentDocument?.addEventListener('pointerdown', closePop);
+  win.addEventListener('load', () => { closePop(); watchPage(); });
+  watchPage();
   const modeBtns = [...document.querySelectorAll('[data-mode]')];
   const epBtns = [1, 2, 3, 4, 5, 6, 7].map((n) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: `E${n}` });
@@ -359,16 +396,20 @@
   function paintCtl() {
     modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     epBtns.forEach((b, i) => { b.setAttribute('aria-pressed', String(i + 1 === episode)); b.disabled = !!mode; });
+    ext.disabled = !!mode; // the extension is not running in the other two
+    if (mode) badge(0);
   }
   modeBtns.forEach((b) => (b.onclick = () => {
     if (b.dataset.mode === mode) return;
     mode = b.dataset.mode;
+    closePop();
     paintCtl();
     win.contentWindow.location.replace(`demo.html?embed=1&tab=${site}&ep=${episode}${mode ? `&mode=${mode}` : ''}`);
   }));
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== win.contentWindow || e.data?.pa !== 'state') return;
     const { hidden, total, pending } = e.data;
+    if (!mode) badge(hidden);
     if (e.data.tab && e.data.tab !== site && Date.now() - sitePick > 1500) { site = e.data.tab; paintSite(); }
     if (!mode && e.data.episode && e.data.episode !== episode) { episode = e.data.episode; paintCtl(); } // moved inside the window
     const text = pending ? 'Checking posts'
@@ -453,5 +494,5 @@
     })();
   }
 </script>
-<script src="tour.js?v=2"></script>
+<script src="tour.js?v=3"></script>
 </html>
