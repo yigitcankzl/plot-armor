@@ -3,6 +3,7 @@
 import { DEMO_BOUNDARY, DEMO_FEED, DEMO_TITLE, demoSynopses } from '../../shared/demo-show';
 import { SEV_FEED, SEV_SHIELD } from '../../shared/eval-severance';
 import { SEV_REAL } from '../../shared/eval-severance-real';
+import { TLOU_REAL, TLOU_SHIELD } from '../../shared/eval-tlou-real';
 import { compileTerms, mentions } from '../../shared/prefilter';
 import { episodeRule, withHint } from '../../shared/episodes';
 import type { SpoilerProfile } from '../../shared/types';
@@ -24,6 +25,12 @@ const SETS: Record<string, { feed: Feed; keywords: string[]; at: { season: numbe
     at: SEV_SHIELD,
     keywords: ['Severance', 'Lumon', 'Helly', 'Gemma', 'Mark Scout', 'Irving', 'Dylan', 'Cobel'],
     profile: () => profileFor({ id: 'eval', active: true, ...SEV_SHIELD }),
+  },
+  'tlou-real': {
+    feed: TLOU_REAL.filter((r) => r.label !== 'A').map((r) => ({ title: r.title, channel: r.channel, spoiler: r.label === 'S' })),
+    at: TLOU_SHIELD,
+    keywords: ['The Last of Us', 'TLOU', 'Joel', 'Ellie', 'Dina', 'Abby', 'Jesse', 'Nora'],
+    profile: () => profileFor({ id: 'eval', active: true, ...TLOU_SHIELD }),
   },
   severance: {
     feed: SEV_FEED,
