@@ -22,7 +22,7 @@ html.ss-on :is([data-ss="spoiler"], [data-ss="pending"]) { position: relative; o
 [data-ss="pending"] > .pa-ov { background: rgba(24, 25, 23, 0.45); }
 .pa-ov [data-label]::after { content: attr(data-label); }
 .pa-title { font-weight: 700; font-size: 14px; }
-[data-ss="spoiler"] > .pa-ov:not(.pa-compact)::before {
+[data-ss="spoiler"] > .pa-ov:not(.pa-compact, .pa-short)::before {
   content: ""; width: 26px; height: 18px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='28 54 72 40'%3E%3Cg fill='none' stroke='%23bbf453' stroke-width='7' stroke-linecap='round'%3E%3Cpath d='M34 60C46 76 82 76 94 60M44 75l-6 11M64 79v12M84 75l6 11'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }

@@ -68,9 +68,18 @@
   .eps span { padding: 0 6px 0 14px; font-size: 15px; color: var(--ink-2); }
   .eps button { padding: 8px 11px; }
   .window { max-width: 1120px; margin: 0 auto; border-radius: 14px; background: #20211e; box-shadow: 0 40px 90px -20px rgba(18, 22, 10, .45), 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; }
-  .chrome { display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #2b2c29; }
-  .chrome i { width: 12px; height: 12px; border-radius: 50%; background: #4b4d48; }
-  .chrome .url { flex: 1; margin-left: 14px; background: #1b1c1a; color: #9aa0ab; font-size: 13px; padding: 6px 14px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chrome { display: flex; align-items: center; gap: 8px; padding: 9px 14px 0; background: #2b2c29; }
+  .chrome > i { width: 12px; height: 12px; border-radius: 50%; background: #4b4d48; }
+  .btabs { display: flex; flex: 1; gap: 2px; margin-left: 12px; align-self: end; min-width: 0; }
+  .btabs button { all: unset; cursor: pointer; min-width: 0; padding: 9px 26px 10px 14px; border-radius: 10px 10px 0 0; color: #a9aba4; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btabs button::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 3px; background: #e4572e; }
+  .btabs [data-site=posts]::before { background: #8d74ff; } .btabs [data-site=forum]::before { background: #3fa3bd; }
+  .btabs button:hover { color: #fff; }
+  .btabs [aria-selected="true"] { background: #3c3e39; color: #fff; }
+  .btabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  .chrome #tour { margin-bottom: 8px; }
+  .addr { padding: 8px 14px; background: #3c3e39; }
+  .addr span { display: block; padding: 5px 16px; border-radius: 99px; background: #2b2c29; color: #c3c5be; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .window iframe { display: block; width: 100%; height: min(680px, 78vh); border: 0; background: #fff; }
   .cap { text-align: center; font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin: 24px auto 0; }
   .cap.small { max-width: 46em; margin-top: 8px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
@@ -164,7 +173,7 @@
     .track { grid-template-columns: repeat(4, 1fr); row-gap: 18px; }
     .hero { padding-block: 64px 40px; }
   }
-  @media (max-width: 520px) { .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 11px; font-size: 14px; } .eps button { padding: 8px 10px; } }
+  @media (max-width: 520px) { .chrome > i { display: none; } .btabs { margin-left: 0; } .btabs button { padding: 9px 9px 10px; font-size: 13px; } .btabs button::before { margin-right: 6px; } .chrome { flex-wrap: wrap; } .chrome #tour { order: -1; flex: 1 0 100%; } .track { grid-template-columns: repeat(2, 1fr); } .eps { flex-wrap: wrap; justify-content: center; border-radius: 22px; } .eps span { flex-basis: 100%; text-align: center; padding: 6px; } .seg button { padding: 8px 11px; font-size: 14px; } .eps button { padding: 8px 10px; } }
 </style>
 
 <nav class="top" id="nav">
@@ -202,7 +211,8 @@
       <div class="seg eps" role="group" aria-label="Last episode you watched"><span>I've watched up to</span></div>
     </div>
     <div class="window">
-      <div class="chrome"><i></i><i></i><i></i><span class="url">testcard, a made-up site you can click around in</span><button type="button" id="tour">Play the demo</button></div>
+      <div class="chrome"><i></i><i></i><i></i><div class="btabs" role="tablist" aria-label="Demo sites"><button type="button" role="tab" data-site="videos" aria-selected="true">Testcard</button><button type="button" role="tab" data-site="posts" aria-selected="false">Murmur</button><button type="button" role="tab" data-site="forum" aria-selected="false">Longtable</button></div><button type="button" id="tour">Play the demo</button></div>
+      <div class="addr"><span id="url">testcard.example</span></div>
       <iframe id="win" src="demo.html?embed=1" title="Demo site with Plot Armor running" allow="language-model"></iframe>
     </div>
     <p class="cap" id="cap" role="status">Loading the demo site</p>
@@ -332,7 +342,12 @@
 
   // The try-it window: the demo site with the extension's own content script running inside it.
   const win = document.getElementById('win'), capEl = document.getElementById('cap'), epsBox = document.querySelector('.eps');
-  let mode = '', episode = 4;
+  let mode = '', episode = 4, site = 'videos';
+  const URLS = { videos: 'testcard.example', posts: 'murmur.example/tag/HollowTide', forum: 'longtable.example/hollow-tide/1x04-driftwood' };
+  const siteBtns = [...document.querySelectorAll('[data-site]')];
+  const paintSite = () => { siteBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.site === site))); document.getElementById('url').textContent = URLS[site]; };
+  let sitePick = 0; // a page reload may report the old site for a moment
+  siteBtns.forEach((b) => (b.onclick = () => { sitePick = Date.now(); site = b.dataset.site; paintSite(); win.contentWindow.postMessage({ pa: 'tab', value: site }, location.origin); }));
   const modeBtns = [...document.querySelectorAll('[data-mode]')];
   const epBtns = [1, 2, 3, 4, 5, 6, 7].map((n) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: `E${n}` });
@@ -349,13 +364,12 @@
     if (b.dataset.mode === mode) return;
     mode = b.dataset.mode;
     paintCtl();
-    let tab = 'videos';
-    try { tab = win.contentDocument.querySelector('.tabs .on')?.dataset.tab ?? tab; } catch {}
-    win.contentWindow.location.replace(`demo.html?embed=1&tab=${tab}&ep=${episode}${mode ? `&mode=${mode}` : ''}`);
+    win.contentWindow.location.replace(`demo.html?embed=1&tab=${site}&ep=${episode}${mode ? `&mode=${mode}` : ''}`);
   }));
   addEventListener('message', (e) => {
     if (e.origin !== location.origin || e.source !== win.contentWindow || e.data?.pa !== 'state') return;
     const { hidden, total, pending } = e.data;
+    if (e.data.tab && e.data.tab !== site && Date.now() - sitePick > 1500) { site = e.data.tab; paintSite(); }
     if (!mode && e.data.episode && e.data.episode !== episode) { episode = e.data.episode; paintCtl(); } // moved inside the window
     const text = pending ? 'Checking posts'
       : mode === 'off' ? `Nothing is hidden. ${total} posts, spoilers included.`
@@ -416,5 +430,5 @@
     io.observe(track);
   }
 </script>
-<script src="tour.js?v=1"></script>
+<script src="tour.js?v=2"></script>
 </html>

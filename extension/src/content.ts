@@ -82,6 +82,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
   const r = el.getBoundingClientRect();
   const compact = r.height < 122 || r.width < 210; // Shorts tiles, compact rows
   if (compact) ov.classList.add('pa-compact');
+  else if (r.height < 165) ov.classList.add('pa-short'); // text fits, the icon doesn't
   const line = (cls: string, label: string) => {
     const d = document.createElement('div');
     d.className = cls;

@@ -37,6 +37,7 @@
     const ask = () => doc().querySelector('plot-armor-ask')?.shadowRoot?.querySelector('.y');
     const card = (t) => [...doc().querySelectorAll('#feed [data-ss-item]')].find((e) => e.querySelector('h3').textContent.startsWith(t));
     const scrollTo = async (el, ms = 1100) => { const w = win.contentWindow; w.scrollTo({ top: el ? el.getBoundingClientRect().top + w.scrollY - 120 : 0, behavior: 'smooth' }); await wait(ms); };
+    const site = (n) => document.querySelector(`.btabs [data-site="${n}"]`);
     const mode = (m) => ctl.querySelector(`[data-mode="${m}"]`);
 
     cur.hidden = false;
@@ -44,7 +45,7 @@
     try {
       for (;;) {
         await press(ctl.querySelector('.eps button:nth-of-type(4)'), false);
-        await press(doc().querySelector('[data-tab="videos"]'));
+        await press(site('videos'), false);
         await press(mode('off'), false); await settled(); await wait(1600);        // everything spoiled
         await press(mode(''), false); await settled(); await wait(1700);           // covered
         const hidden = doc().querySelector('#feed [data-ss="spoiler"] .pa-show');
@@ -60,10 +61,10 @@
         const eli = card('ELI IS ALIVE');
         if (eli) { await scrollTo(eli); await move(eli, true); await wait(1500); } // episode 5 opened up
         await scrollTo(null, 700);
-        await press(doc().querySelector('[data-tab="posts"]')); await settled(); await wait(900);
+        await press(site('posts'), false); await settled(); await wait(900);
         await scrollTo(doc().querySelectorAll('.tweet')[3]); await wait(1500); await scrollTo(null, 700);
-        await press(doc().querySelector('[data-tab="forum"]')); await settled(); await wait(1800);
-        await press(doc().querySelector('[data-tab="videos"]'));
+        await press(site('forum'), false); await settled(); await wait(1800);
+        await press(site('videos'), false);
         await press(mode('keyword'), false); await settled(); await wait(2400);    // the old way
         await press(mode(''), false); await settled(); await wait(600);
       }
@@ -81,7 +82,7 @@
   const watch = () => { for (const t of ['pointerdown', 'keydown']) { try { win.contentDocument.addEventListener(t, human, true); } catch {} } };
   win.addEventListener('load', watch);
   watch();
-  for (const t of ['pointerdown', 'keydown']) ctl.addEventListener(t, human, true);
+  for (const t of ['pointerdown', 'keydown']) for (const el of [ctl, document.querySelector('.btabs')]) el.addEventListener(t, human, true);
   btn.onclick = () => (cur.hidden ? play() : stop());
   let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   new IntersectionObserver(([en]) => {

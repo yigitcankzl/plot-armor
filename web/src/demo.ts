@@ -115,33 +115,43 @@ function comment(c: { user: string; text: string }, i: number) {
   const d = document.createElement('div');
   d.className = 'comment';
   d.dataset.ssItem = '';
-  d.innerHTML = `<div><b></b><p></p><div class="acts">${count('arrow-big-up', (i * 17) % 300 + 4)}${count('message-circle', (i * 3) % 12)}</div></div>`;
-  d.prepend(avatar(c.user));
-  d.querySelector('b')!.append(c.user, Object.assign(document.createElement('span'), { textContent: ` · ${c.user === 'you' ? 'now' : `${(i % 5) + 1}h ago`}` }));
+  // Forum rows: user column and post body; counts and times are CSS text, not item text.
+  d.innerHTML = `<div class="user" data-n="${(i * 137) % 2900 + 40} posts"><b></b></div><div class="body" data-when="#${i % 100 + 1}, ${c.user === 'you' ? 'just now' : `${(i % 5) + 2} hours ago`}"><p></p></div>`;
+  d.querySelector('.user')!.prepend(avatar(c.user));
+  d.querySelector('b')!.textContent = c.user === 'you' ? 'you · now' : c.user;
   d.querySelector('p')!.textContent = c.text;
   return d;
 }
-const HEAD: Record<string, [string, string]> = {
-  videos: ['Demo feed', 'Videos about a made-up show and a few other things. Anything past your spoiler line is hidden.'],
+// Three sites: page heading, intro, document title, and what the post box says.
+const SITES: Record<string, { h1: string; lede: string; title: string; box: [string, string] }> = {
+  videos: { h1: 'Demo feed', lede: 'Videos about a made-up show and a few other things. Anything past your spoiler line is hidden.', title: 'Testcard', box: ['Write your own video title about Hollow Tide, or anything', 'Post'] },
   // Like a hashtag page or a fan forum: the page itself is about the show.
-  posts: ['#HollowTide', 'Short posts. Some of them never name the show, and spoil it anyway.'],
-  forum: ['Hollow Tide fan forum', 'An episode 4 thread. Some of the people in it have seen more.'],
+  posts: { h1: '#HollowTide', lede: 'Some of these never name the show, and spoil it anyway.', title: '#HollowTide on Murmur', box: ['Say something about the show', 'Murmur it'] },
+  forum: { h1: 'Hollow Tide fan forum', lede: 'An episode 4 thread. Some of the people in it have seen more.', title: 'Hollow Tide fan forum, Longtable', box: ['Write a reply', 'Reply'] },
 };
 const rendered = new Set<string>(['videos']);
 function openTab(tab: string) {
-  if (!HEAD[tab]) return;
+  const site = SITES[tab];
+  if (!site) return;
+  document.documentElement.dataset.site = tab;
   for (const b of document.querySelectorAll<HTMLElement>('.tabs button')) b.classList.toggle('on', b.dataset.tab === tab);
   for (const t of ['videos', 'posts', 'forum']) document.getElementById(t)!.hidden = t !== tab;
   document.getElementById('player')!.hidden = tab !== 'videos' || !ep;
-  document.querySelector('h1')!.textContent = tab === 'videos' && ep ? 'Up next' : HEAD[tab][0];
-  document.getElementById('lede')!.textContent = HEAD[tab][1];
+  document.querySelector('h1')!.textContent = tab === 'videos' && ep ? 'Up next' : site.h1;
+  document.getElementById('lede')!.textContent = site.lede;
+  document.title = `${site.title} — Plot Armor demo`;
+  const form = document.getElementById('post')!;
+  document.querySelector(`.slot[data-for="${tab}"]`)!.append(form);
+  (form.querySelector('input') as HTMLInputElement).placeholder = site.box[0];
+  form.querySelector('span')!.textContent = site.box[1];
+  scrollTo(0, 0);
   if (rendered.has(tab)) return;
   rendered.add(tab);
   if (tab === 'posts') document.getElementById('posts')!.append(...DEMO_POSTS.map(tweet));
   if (tab === 'forum') {
     const th = document.createElement('div');
     th.className = 'thread';
-    th.innerHTML = `<div class="votes" data-n="1.2K">${icon('arrow-big-up')}</div><div><span class="flair">Episode discussion</span><h2></h2><p>Posted by the moderators · 312 comments</p></div>`;
+    th.innerHTML = '<h2></h2><p>Episode discussion, pinned by the moderators</p>';
     th.querySelector('h2')!.textContent = DEMO_THREAD_TITLE;
     document.getElementById('forum')!.append(th, ...DEMO_THREAD.map(comment));
   }
@@ -158,7 +168,7 @@ document.getElementById('post')!.addEventListener('submit', (e) => {
   const tab = document.querySelector<HTMLElement>('.tabs button.on')?.dataset.tab ?? 'videos';
   const n = Date.now() % 1000;
   if (tab === 'posts') document.getElementById('posts')!.prepend(tweet({ name: 'You', handle: 'you', text }, n));
-  else if (tab === 'forum') document.querySelector('#forum .thread')!.after(comment({ user: 'you', text }, n));
+  else if (tab === 'forum') document.getElementById('forum')!.append(comment({ user: 'you', text }, n));
   else document.getElementById('feed')!.prepend(card({ title: text, channel: 'You' }, n));
   if (keywordMode) keywordHide();
   input.value = '';
@@ -201,12 +211,14 @@ if (embed) {
     location.replace(to);
   });
   addEventListener('message', (e) => {
-    if (e.origin === location.origin && e.data?.pa === 'episode') live?.setEpisode(e.data.value);
+    if (e.origin !== location.origin) return;
+    if (e.data?.pa === 'episode') live?.setEpisode(e.data.value);
+    if (e.data?.pa === 'tab') openTab(e.data.value);
   });
   // ponytail: polled state for the caption outside; an observer would be more code for the same two numbers
   setInterval(() => {
     const items = [...document.querySelectorAll<HTMLElement>('[data-ss-item]')].filter((el) => el.offsetParent);
-    parent.postMessage({ pa: 'state', episode: live?.currentEpisode(), total: items.length, pending: items.filter((el) => el.dataset.ss === 'pending').length, hidden: items.filter((el) => el.dataset.ss === 'spoiler' || el.classList.contains('kw-hidden')).length }, location.origin);
+    parent.postMessage({ pa: 'state', tab: document.documentElement.dataset.site, episode: live?.currentEpisode(), total: items.length, pending: items.filter((el) => el.dataset.ss === 'pending').length, hidden: items.filter((el) => el.dataset.ss === 'spoiler' || el.classList.contains('kw-hidden')).length }, location.origin);
   }, 400);
 }
 

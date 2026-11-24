@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site="videos">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo feed — Plot Armor</title>
 <link rel="icon" href="favicon.png?v=2">
-<link rel="stylesheet" href="demo.css?v=3">
-<link rel="stylesheet" href="js/content.css?v=1">
-<!-- Icons: Tabler Icons, MIT, (c) Paweł Kuna. Photos: CC0, see img/demo/CREDITS.md -->
+<link rel="stylesheet" href="demo.css?v=5">
+<link rel="stylesheet" href="js/content.css?v=2">
+<!-- Three made-up sites on one page. Icons: Tabler Icons, MIT, (c) Paweł Kuna. Photos: CC0, see img/demo/CREDITS.md -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-arrow-big-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4v8h3.586a1 1 0 0 1 .707 1.707l-6.586 6.586a1 1 0 0 1 -1.414 0l-6.586 -6.586a1 1 0 0 1 .707 -1.707h3.586v-8a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1" /></symbol>
 <symbol id="i-arrow-big-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20v-8h-3.586a1 1 0 0 1 -.707 -1.707l6.586 -6.586a1 1 0 0 1 1.414 0l6.586 6.586a1 1 0 0 1 -.707 1.707h-3.586v8a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1" /></symbol>
@@ -23,31 +23,33 @@
 <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M8.7 10.7l6.6 -3.4" /><path d="M8.7 13.3l6.6 3.4" /></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" /></symbol>
 </svg>
+
+<div class="strip">
+  <a class="made" href="index.html"><img src="favicon.png?v=2" alt="">Plot Armor demo sites</a>
+  <div class="tabs" role="group" aria-label="Demo sites">
+    <button type="button" data-tab="videos">Testcard <span>videos</span></button>
+    <button type="button" data-tab="posts">Murmur <span>posts</span></button>
+    <button type="button" data-tab="forum">Longtable <span>forum</span></button>
+  </div>
+  <a class="out" href="demo.html?mode=keyword">Keyword blocker</a>
+  <a class="out" href="eval.html">Test results</a>
+</div>
 <header class="bar">
-  <a class="brand" href="demo.html"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg></span>Testcard</a>
-  <form id="post">
-    <input id="post-text" placeholder="Write your own post about Hollow Tide, or anything" aria-label="Write your own post" autocomplete="off">
-    <button aria-label="Post"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span>Post</span></button>
-  </form>
-  <a class="made" href="index.html"><img src="favicon.png?v=2" alt="">Plot Armor demo</a>
+  <a class="brand" href="demo.html" data-for="videos"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg></span>Testcard</a>
+  <a class="brand" href="demo.html?tab=posts" data-for="posts"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg></span>Murmur</a>
+  <a class="brand" href="demo.html?tab=forum" data-for="forum">Longtable<small>boards since 2003</small></a>
+  <div class="slot" data-for="videos"></div>
 </header>
+<p class="no-ext">Plot Armor isn't running on this page, so nothing is hidden. <a href="index.html#get">Get the extension</a>, then choose Try it on the demo feed in its menu.</p>
+<p id="mode-note" class="note" hidden></p>
 <div class="shell">
-  <nav class="side">
-    <div class="tabs">
-      <button type="button" data-tab="videos" class="on"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg>Videos</button>
-      <button type="button" data-tab="posts"><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg>Posts</button>
-      <button type="button" data-tab="forum"><svg class="i" aria-hidden="true"><use href="#i-messages"/></svg>Forum</button>
-    </div>
-    <div class="more">
-      <a id="play-link" href="demo.html?watch=5"><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg>Watch episode 5</a>
-      <a class="out" href="demo.html?mode=keyword"><svg class="i" aria-hidden="true"><use href="#i-eye-off"/></svg>Keyword blocker</a>
-      <a class="out" href="eval.html"><svg class="i" aria-hidden="true"><use href="#i-chart-bar"/></svg>Test results</a>
-    </div>
-    <p class="about">Testcard, Hollow Tide and everyone here are made up, so you can try Plot Armor without an account.</p>
+  <nav class="side" data-for="videos">
+    <a class="on" href="demo.html"><svg class="i" aria-hidden="true"><use href="#i-device-tv"/></svg>Home</a>
+    <a id="play-link" href="demo.html?watch=5"><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg>Hollow Tide E5</a>
+    <p class="about">Made up, like everyone on it, so you can try Plot Armor without an account.</p>
   </nav>
   <main>
-    <p class="no-ext" id="no-ext">Plot Armor isn't running on this page, so nothing is hidden. <a href="index.html#get">Get the extension</a>, then choose Try it on the demo feed in its menu.</p>
-    <p id="mode-note" class="note" hidden></p>
+    <p class="crumbs" data-for="forum">Boards › Television › Drama › Hollow Tide</p>
     <section id="player" hidden>
       <div class="screen"><span><svg class="i" aria-hidden="true"><use href="#i-player-play-filled"/></svg></span><i></i></div>
       <h2 id="now" data-ss-watching></h2>
@@ -55,15 +57,22 @@
     </section>
     <h1>Demo feed</h1>
     <p class="lede" id="lede"></p>
+    <div class="slot" data-for="posts"></div>
     <section id="videos">
       <div id="feed" class="grid"></div>
       <div class="matchday"><h2 class="sec">Matchday</h2>
       <p class="lede">Marrow Bay FC vs Harbor City, a match you'll watch later. Scores and results stay hidden.</p>
       <div id="match" class="grid"></div></div>
     </section>
-    <section id="posts" class="col" hidden></section>
-    <section id="forum" class="col" hidden></section>
+    <section id="posts" hidden></section>
+    <section id="forum" hidden></section>
+    <div class="slot" data-for="forum"></div>
   </main>
+  <aside class="tag" data-for="posts"><b>#HollowTide</b><p>A made-up drama about a lighthouse keeper. People here are on different episodes, and nobody says which.</p></aside>
 </div>
-<script type="module" src="js/demo.js?v=12"></script>
+<form id="post">
+  <input id="post-text" aria-label="Write your own post" autocomplete="off">
+  <button><svg class="i" aria-hidden="true"><use href="#i-send"/></svg><span>Post</span></button>
+</form>
+<script type="module" src="js/demo.js?v=14"></script>
 </html>
