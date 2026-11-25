@@ -1,7 +1,15 @@
 // Episode synopses as plain data (no AI): Wikipedia {{Episode list}} templates.
 // Gives the cloud profile builder facts that are newer than any model's training data.
 
-export interface Episode { season: number; episode: number; title: string; summary: string }
+export interface Episode { season: number; episode: number; title: string; summary: string; aired?: string }
+
+/** "{{Start date|2026|11|24}}" or "November 24, 2026" -> "2026-11-24". */
+export function airDate(raw = ''): string | undefined {
+  const m = raw.match(/(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  const t = Date.parse(`${stripMarkup(raw)} UTC`);
+  return Number.isNaN(t) ? undefined : new Date(t).toISOString().slice(0, 10);
+}
 
 const API = 'https://en.wikipedia.org/w/api.php';
 
@@ -123,7 +131,9 @@ function scan(text: string, base?: number): Scan {
       const episode = n2 || (last.get(s) ?? 0) + 1;
       last.set(s, episode);
       const summary = stripMarkup(f.ShortSummary || f.Summary || '');
-      if (summary) out.episodes.push({ season: s, episode, title: stripMarkup(f.Title ?? ''), summary });
+      // An episode out tonight often has no summary yet; its air date still matters (air night).
+      const aired = airDate(f.OriginalAirDate || f.OriginalReleaseDate || f.ReleaseDate);
+      if (summary || aired) out.episodes.push({ season: s, episode, title: stripMarkup(f.Title ?? ''), summary, aired });
     }
   }
   return out;

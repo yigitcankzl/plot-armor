@@ -10,6 +10,18 @@ export interface Shield {
   note?: string; // free text, e.g. "haven't finished chapter 3"
   active: boolean;
   profile?: SpoilerProfile;
+  strictUntil?: number; // air night: until then (ms), every post that names the show is hidden; moving the line ends it
+}
+
+/** A post Plot Armor hid, kept in this browser so it can be handed back once it is safe. */
+export interface Saved {
+  key: string;
+  text: string;
+  href: string;
+  shield: string; // Shield.id
+  at: number;
+  thumb?: string; // its thumbnail: an http URL, or 'page' when it can't be fetched again (a data: URL)
+  safe?: number; // when a re-check at a later line found it safe
 }
 
 /** Built once in the cloud; used on-device for every feed item. */
@@ -22,6 +34,7 @@ export interface SpoilerProfile {
   known?: string[]; // facts from watched episodes: never spoilers
   synopses?: { season: number; episode: number; text: string }[]; // watched (last 30) and later, for the on-device closer look
   episodes?: { season: number; episode: number; title: string }[]; // titles that identify an episode by themselves
+  next?: { season: number; episode: number; aired?: string }; // first episode after the line; aired: ISO date
   source: 'wikipedia' | 'provided' | 'model-knowledge';
   saved?: boolean; // demo only: a stored profile, because the live build failed
 }

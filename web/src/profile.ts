@@ -3,7 +3,7 @@ import { buildMatchProfile, buildProfile, recap } from './ai';
 import { fetchEpisodes } from './wiki';
 import type { Synopsis } from '../../shared/retrieve';
 import type { Titled } from '../../shared/episodes';
-import type { Shield } from '../../shared/types';
+import type { Shield, SpoilerProfile } from '../../shared/types';
 
 type Provided = { seen: string[]; unseen: string[] };
 const fmt = (e: Titled & { summary: string }) => `S${e.season}E${e.episode} "${e.title}": ${e.summary}`;
@@ -18,11 +18,13 @@ function distinct(show: string, eps: Titled[], watched: string[]): Titled[] {
 }
 
 /** Watched episodes and the rest, from Wikipedia (or the caller, for the demo show). */
-async function split(s: Shield): Promise<Provided & { episodes: Titled[]; synopses: Synopsis[]; found: boolean }> {
-  const eps = s.season ? await fetchEpisodes(s.title).catch(() => []) : [];
+async function split(s: Shield): Promise<Provided & { episodes: Titled[]; synopses: Synopsis[]; found: boolean; next?: SpoilerProfile['next'] }> {
+  const all = s.season ? await fetchEpisodes(s.title).catch(() => []) : [];
   const watched = (e: { season: number; episode: number }) =>
     e.season < s.season! || (e.season === s.season && e.episode <= (s.episode ?? 0));
-  return { seen: eps.filter(watched).map(fmt), unseen: eps.filter((e) => !watched(e)).map(fmt), episodes: distinct(s.title, eps, eps.filter(watched).map((e) => e.summary)),
+  const n = all.find((e) => !watched(e));
+  const eps = all.filter((e) => e.summary);
+  return { next: n && { season: n.season, episode: n.episode, aired: n.aired }, seen: eps.filter(watched).map(fmt), unseen: eps.filter((e) => !watched(e)).map(fmt), episodes: distinct(s.title, eps, eps.filter(watched).map((e) => e.summary)),
     synopses: [...eps.filter(watched).slice(-30), ...eps.filter((e) => !watched(e))].map((e) => ({ season: e.season, episode: e.episode, text: e.summary })), found: eps.length > 0 };
 }
 
@@ -42,8 +44,8 @@ export async function profileFor(s: Shield, provided?: Provided) {
     const summaries = provided.seen.map((l) => l.replace(/^S\d+E\d+ "[^"]+": /, ''));
     return { ...(await buildProfile({ title: s.title, boundary, note: s.note, ...provided }, 'provided')), episodes: distinct(s.title, all, summaries), synopses: all.map(({ title: _, ...e }) => e) };
   }
-  const { seen, unseen, episodes, synopses, found } = await split(s);
+  const { seen, unseen, episodes, synopses, found, next } = await split(s);
   // ponytail: the last 30 watched episodes; older ones are old news in any feed
   const p = await buildProfile({ title: s.title, boundary, note: s.note, seen: seen.slice(-30), unseen }, found ? 'wikipedia' : 'model-knowledge');
-  return { ...p, episodes, synopses };
+  return { ...p, episodes, synopses, next };
 }

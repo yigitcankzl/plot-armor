@@ -2,9 +2,10 @@
 // checks thumbnails of items whose text looked safe, puts a notice card over spoilers, and shows a live panel.
 import { compileTerms, mentions } from '../../shared/prefilter';
 import { episodeRule, withHint } from '../../shared/episodes';
-import type { FeedItem, Shield, Stats } from '../../shared/types';
+import type { FeedItem, Saved, Shield, Stats } from '../../shared/types';
 import { panel } from './panel';
 import { apply, card, decide, playingTitle, question } from './watching';
+import { fresh, keep, strict, STRICT_MS } from './after';
 
 // One selector list for every supported site; keep in sync with content.css.
 const ITEMS = [
@@ -27,8 +28,8 @@ const THUMBS = 'img[src*="i.ytimg.com/vi"], img[data-ss-thumb]';
 let batchSize = 12;
 const TRIES = 2; // extra asks after a failed check
 
-type Active = { shield: Shield; re: RegExp | null };
-type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' };
+type Active = { shield: Shield; re: RegExp | null; name: RegExp | null }; // name: the show's title only (air night)
+type Judged = { spoiler: boolean; source: string; by?: 'text' | 'image' | 'fresh' };
 type Job = { el: HTMLElement; item: FeedItem; a: Active; rest: Active[]; thumb?: string; tries?: number }; // rest: other matching shields
 let active: Active[] = [];
 let allowed = new Set<string>(); // items the user marked "not a spoiler"
@@ -65,6 +66,7 @@ function textOf(el: HTMLElement): string {
 
 /** The reason says *where* in the story, never what happens (a reason must not spoil). */
 function reason(s: Shield, by?: string) {
+  if (by === 'fresh') return `E${s.profile?.next?.episode} is out. Everything about ${s.title} waits until you watch it`;
   if (s.kind === 'match') return by === 'image' ? `The thumbnail may show how ${s.title} went` : `Gives away how ${s.title} went`;
   const at = s.season ? `S${s.season}·E${s.episode}` : 'where you are';
   return by === 'image' ? `The thumbnail gives away events after ${at}` : `Talks about events after ${at}`;
@@ -113,6 +115,7 @@ function overlay(el: HTMLElement, a: Active | null, j: Judged | null) {
       recorded: 'Checked by Gemini, recorded run',
       recorded_device: 'Checked on device, recorded run',
       rule: 'Names an episode after yours',
+      fresh: 'Air night: hidden by name, no AI needed',
       busy: 'The cloud is busy, hidden to be safe',
       unsure: 'On-device AI was not sure, hidden to be safe',
       consent: 'Not checked: no on-device AI here. Allow cloud checks in the extension menu',
@@ -127,7 +130,7 @@ function chip(el: HTMLElement, source: string | null) {
   if (source) el.dataset.ssBy = source;
   else delete el.dataset.ssBy;
   const at = source && ({
-    none: ['none', 'No AI needed'], rule: ['none', 'No AI needed'],
+    none: ['none', 'No AI needed'], rule: ['none', 'No AI needed'], fresh: ['none', 'No AI needed'],
     on_device: ['dev', 'On this device'], in_cloud: ['cloud', 'Cloud'],
     recorded_device: ['dev', 'On device, recorded run'], recorded: ['cloud', 'Cloud, recorded run'],
   } as Record<string, [string, string]>)[source];
@@ -140,6 +143,7 @@ function chip(el: HTMLElement, source: string | null) {
 
 function mark(el: HTMLElement, state: 'pending' | 'safe' | 'spoiler' | 'revealed', a: Active | null = null, j: Judged | null = null) {
   for (const node of [el, ...el.querySelectorAll<HTMLElement>(ITEMS)]) node.dataset.ss = state;
+  if (state === 'spoiler' && a && j && el.dataset.ssKey && !['error', 'consent', 'busy', 'unsure'].includes(j.source)) save(el, a, j);
   chip(el, state === 'safe' ? j?.source ?? 'none' : state === 'spoiler' ? j?.source ?? null : null);
   overlay(el, state === 'pending' || state === 'spoiler' ? a : null, state === 'spoiler' ? j : null);
   badge();
@@ -153,6 +157,19 @@ function badge() {
     const n = [...document.querySelectorAll<HTMLElement>('[data-ss="spoiler"]')].filter((el) => el.offsetParent && !el.parentElement?.closest('[data-ss="spoiler"]')).length;
     if (n !== badgeShown) chrome.runtime.sendMessage({ type: 'badge', n: (badgeShown = n) });
   }, 200);
+}
+
+// Hidden posts go on the shelf ("Saved for after"), a few at a time.
+let shelved: Saved[] = [], shelfTimer = 0;
+function save(el: HTMLElement, a: Active, j: Judged) {
+  const text = (textOf(el).replace(/\s+/g, ' ').trim() || el.dataset.ssKey!).slice(0, 400);
+  const thumb = el.querySelector<HTMLImageElement>(THUMBS)?.src;
+  shelved.push({ key: el.dataset.ssKey!, text, href: el.querySelector<HTMLAnchorElement>('a[href]')?.href || location.href,
+    shield: a.shield.id, at: Date.now(), thumb: thumb && (thumb.startsWith('http') ? thumb : 'page') });
+  shelfTimer ||= window.setTimeout(() => {
+    shelfTimer = 0;
+    keep(shelved.splice(0)).catch(() => {});
+  }, 600);
 }
 
 const optedOut = () => document.documentElement.dataset.ssOff !== undefined; // our demo's keyword-blocker comparison mode
@@ -192,8 +209,11 @@ function scan() {
     }
     // "S2E7", "2x07" or a later episode's title needs no model; nor does a short title about a watched episode number.
     const rule = a.shield.kind === 'match' ? null : episodeRule(text, a.shield.season, a.shield.episode, a.shield.profile!.episodes);
-    if (rule === 'hide') {
-      const j: Judged = { spoiler: true, source: 'rule', by: 'text' };
+    if (named.length) airNight(a.shield);
+    // Air night: the viewer chose to hide everything that names the show (by title: "Nora Ephron movies" still gets a real
+    // check); recaps of watched episodes still pass.
+    if (rule === 'hide' || (strict(a.shield) && mentions(a.name, text) && rule !== 'clear')) {
+      const j: Judged = { spoiler: true, source: rule === 'hide' ? 'rule' : 'fresh', by: rule === 'hide' ? 'text' : 'fresh' };
       verdicts.set(key, j);
       mark(el, 'spoiler', a, j);
       stats({ hidden: 1 });
@@ -328,11 +348,26 @@ async function watching() {
   if (!(await card(q, yes))) return;
   card(o.kind === 'move' ? `Moving your line to E${o.episode}… (one cloud call)` : `Learning what spoils ${o.title}… (one cloud call)`, undefined, 60000);
   try {
-    await apply(o);
-    card(`Done. Everything after S${o.season}·E${o.episode} stays hidden; the rest of the page is re-checked.`);
+    const freed = await apply(o);
+    card(`Done. Everything after S${o.season}·E${o.episode} stays hidden; the rest of the page is re-checked.${freed ? ` ${freed} post${freed > 1 ? 's' : ''} hidden earlier ${freed > 1 ? 'are' : 'is'} safe now: open Plot Armor to read them.` : ''}`, undefined, freed ? 7000 : 4000);
   } catch (e) {
     card(`Couldn't update: ${(e as Error).message}`);
   }
+}
+
+// Air night: the next episode just came out and this page talks about the show. Ask once per episode.
+let freshAsked = new Set<string>();
+async function airNight(s: Shield) {
+  const f = fresh(s);
+  const key = `${s.id}:${f?.season}x${f?.episode}`;
+  if (!f || strict(s) || freshAsked.has(key) || playingTitle()) return;
+  freshAsked.add(key);
+  chrome.storage.local.set({ freshAsked: [...freshAsked].slice(-50) });
+  if (!(await card(`${s.title} E${f.episode} came out ${f.ago}. Hide everything about it until you watch it?`, 'Hide everything for 48 h'))) return;
+  const until = Date.now() + STRICT_MS;
+  const got = ((await chrome.storage.local.get('shields')).shields ?? []) as Shield[];
+  await chrome.storage.local.set({ shields: got.map((x) => (x.id === s.id ? { ...x, strictUntil: until } : x)) });
+  card(`Everything that names ${s.title} stays hidden for 48 hours, or until you watch E${f.episode}.`, undefined, 5000);
 }
 
 // Hidden items never open on click; only the card's buttons act.
@@ -361,14 +396,15 @@ async function view() {
 
 async function load() {
   if (optedOut()) return;
-  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk'])) as {
-    shields?: Shield[]; allowed?: string[]; cloudOk?: boolean;
+  const got = (await chrome.storage.local.get(['shields', 'allowed', 'cloudOk', 'freshAsked'])) as {
+    shields?: Shield[]; allowed?: string[]; cloudOk?: boolean; freshAsked?: string[];
   };
+  freshAsked = new Set([...freshAsked, ...(got.freshAsked ?? [])]);
   allowed = new Set(got.allowed ?? []);
   shields = got.shields ?? [];
   loaded = true;
   cloudOk = !!got.cloudOk;
-  active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]) }));
+  active = (got.shields ?? []).filter((s) => s.active && s.profile).map((s) => ({ shield: s, re: compileTerms([s.title, ...s.profile!.terms]), name: compileTerms([s.title]) }));
   document.documentElement.classList.toggle('ss-on', active.length > 0);
   view();
   generation++;

@@ -92,6 +92,8 @@
     ['Your feed', 10, async () => {
       say("You've watched Hollow Tide up to episode 4.");
       await set('off', 4);
+      store({ shelf: [] }); // a fresh start for "Safe to read now"
+
       await wait(2400);
       say('Your feed has finished the season.');
       await shoot(card('ELI IS ALIVE'), 1.75);
@@ -217,7 +219,34 @@
       const eli = card('ELI IS ALIVE');
       say('Episode 5 opens up. Later ones stay covered.');
       if (eli) { await scrollTo(eli); await shoot(eli, 1.6); }
-      await wait(2800);
+      await wait(2400);
+      zoom(null);
+      await press(ext);
+      const shelf = await until(() => { const el = pop?.contentDocument?.getElementById('shelf'); return el && !el.hidden && el; }, 4000);
+      say(shelf ? 'And the posts it hid this week are kept for you. Now they are safe to read.' : 'Posts it hid this week wait in the extension until they are safe to read.');
+      if (pop) await shoot(pop, Math.max(1, Math.min(1.45, view.clientHeight / (pop.offsetHeight + 14))));
+      await wait(3200);
+      zoom(null);
+      closePop();
+    }],
+    ['Air night', 11, async () => {
+      say('Episode 6 came out two hours ago, and you can only watch it tomorrow.');
+      await set('', 5, 'videos', '&fresh=1');
+      const yes = await until(() => doc().querySelector('plot-armor-ask')?.shadowRoot?.querySelector('.y'), 6000);
+      if (yes) await shoot(yes, 1.6);
+      await wait(2200);
+      say('One tap: for 48 hours, everything that names the show waits. No AI needed.');
+      await press(yes);
+      zoom(null);
+      await until(() => card('How Hollow Tide built')?.dataset.ss === 'spoiler', 5000);
+      const quiet = card('How Hollow Tide built');
+      if (quiet) { await scrollTo(quiet, 700); await shoot(quiet, 1.6); }
+      await wait(2400);
+      zoom(null);
+      say("Episodes you've already seen still pass.");
+      const seen = card('Hollow Tide 1x02');
+      if (seen) { await scrollTo(seen, 700); await shoot(seen, 1.6); }
+      await wait(2200);
     }],
     ['Match night', 9, async () => {
       say('Saving the match for later?');

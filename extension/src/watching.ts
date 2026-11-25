@@ -33,13 +33,15 @@ export const question = (o: Offer) =>
     ? [`Looks like you're on S${o.season}·E${o.episode} of ${o.shield.title}.`, `Move my spoiler line to E${o.episode}`]
     : [`Watching ${o.title} S${o.season}·E${o.episode}?`, `Hide spoilers after this episode`];
 
-/** Rebuilds the profile at the new boundary (one cloud call) and saves the shield; the feed re-checks itself. */
-export async function apply(o: Offer) {
+/** Rebuilds the profile at the new boundary (one cloud call) and saves the shield; the feed re-checks itself.
+ * Resolves to how many kept posts are safe now. */
+export async function apply(o: Offer): Promise<number> {
   const shield: Shield = o.kind === 'move'
     ? { ...o.shield, season: o.season, episode: o.episode, active: true }
     : { id: crypto.randomUUID(), kind: 'show', title: o.title, season: o.season, episode: o.episode, active: true };
   const r = await chrome.runtime.sendMessage({ type: 'protect', shield });
   if (!r?.ok) throw new Error(r?.error ?? 'extension unavailable');
+  return r.freed ?? 0;
 }
 
 /** Title of what is playing: our demo player, a YouTube watch page. */

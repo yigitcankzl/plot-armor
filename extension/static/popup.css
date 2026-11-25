@@ -45,3 +45,12 @@ footer { display: flex; gap: 14px; align-items: center; justify-content: space-b
 .recap { max-height: 190px; overflow: auto; }
 footer { flex-wrap: wrap; row-gap: 8px; }
 footer .primary.small { flex-basis: 100%; }
+li .night { grid-column: 1 / -1; font-size: 12px; color: var(--warn); margin-top: 3px; }
+#shelf { margin: 10px 0 4px; }
+#shelf h2 { font-size: 13px; margin: 0; }
+#shelf-n { color: var(--accent); }
+#shelf .muted { margin: 2px 0 8px; }
+#shelf-list { max-height: 160px; overflow: auto; }
+#shelf-list li { display: block; padding: 7px 10px; font-size: 12px; }
+#shelf-list a { color: var(--text); text-decoration: none; }
+#shelf-list a:hover { text-decoration: underline; }

@@ -92,3 +92,7 @@ export const DEMO_THREAD: { user: string; text: string; spoiler: boolean }[] = [
   { user: 'salt_spray', text: 'Episode 7 broke me. She has been her mother all along.', spoiler: true },
   { user: 'harborlights', text: 'Unrelated, but the soundtrack for this show is on every streaming app now.', spoiler: false },
 ];
+
+/** The fictional show's next episode always came out two hours ago, so the demo can show air night. */
+export const demoNext = (episode: number) =>
+  episode < DEMO_EPISODES.length ? { season: 1, episode: episode + 1, aired: new Date(Date.now() - 2 * 36e5).toISOString() } : undefined;

@@ -1,7 +1,8 @@
 // Service worker: keeps the offscreen engine alive, routes engine calls, owns the stats counter.
-import { DEMO_BOUNDARY, demoSynopses } from '../../shared/demo-show';
+import { DEMO_BOUNDARY, demoNext, demoSynopses } from '../../shared/demo-show';
 import { DEMO_PROFILES } from '../../shared/demo-profile';
 import { emptyStats, type Shield, type Stats } from '../../shared/types';
+import { recheck } from './after';
 
 let creating: Promise<void> | null = null; // one shared creation, so concurrent callers all wait for it
 async function ensureOffscreen() {
@@ -30,8 +31,10 @@ async function engine(method: string, params: unknown) {
   return r.result;
 }
 
-/** Learns a show and saves its shield. Lives here, not in the popup: closing the popup must not lose a shield. */
+/** Learns a show and saves its shield, then re-checks the posts kept for it at the new line (returns how many are safe now).
+ * Lives here, not in the popup: closing the popup must not lose a shield. */
 async function protect(s: Shield) {
+  delete s.strictUntil; // a new line ends air night
   const saved = s.id === 'demo' && s.episode !== DEMO_BOUNDARY.episode ? undefined : DEMO_PROFILES[s.id];
   const build = engine('buildProfile', { shield: s, provided: s.id === 'demo' ? demoSynopses(s.episode ?? 0) : undefined });
   try {
@@ -43,6 +46,7 @@ async function protect(s: Shield) {
     build.catch(() => {}); // may still fail later; already handled
     s.profile = { ...saved, saved: true };
   }
+  if (s.id === 'demo') s.profile!.next = demoNext(s.episode ?? 0);
   const write = shieldChain.then(async () => {
     const { shields = [] } = (await chrome.storage.local.get('shields')) as { shields?: Shield[] };
     const has = shields.some((x) => x.id === s.id); // keep its place in the list
@@ -50,6 +54,8 @@ async function protect(s: Shield) {
   });
   shieldChain = write.catch(() => {});
   await write;
+  const { cloudOk } = await chrome.storage.local.get('cloudOk');
+  return recheck(s, engine, !!cloudOk).catch(() => 0);
 }
 let shieldChain: Promise<unknown> = Promise.resolve();
 
@@ -68,7 +74,7 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
     return;
   }
   if (msg?.type === 'protect') {
-    protect(msg.shield).then(() => send({ ok: true }), (e) => send({ ok: false, error: String(e?.message ?? e) }));
+    protect(msg.shield).then((freed) => send({ ok: true, freed }), (e) => send({ ok: false, error: String(e?.message ?? e) }));
     return true;
   }
   if (msg?.type === 'engine') {

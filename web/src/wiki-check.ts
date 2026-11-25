@@ -1,6 +1,6 @@
 // Check: node web/src/wiki-check.ts  (offline parser assertions, then live Wikipedia for popular shows)
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
-import { findEpisodes, parseEpisodes, type Episode } from './wiki.ts';
+import { airDate, findEpisodes, parseEpisodes, type Episode } from './wiki.ts';
 
 const fail = (msg: string) => { console.error(`FAIL ${msg}`); process.exitCode = 1; };
 const brief = (eps: Episode[]) => eps.map((e) => `S${e.season}E${e.episode} ${e.title}: ${e.summary}`).join(' / ');
@@ -24,6 +24,11 @@ const resets = `{{Episode list|EpisodeNumber2=1|Title=A|ShortSummary=a}}\n{{Epis
 {{Episode list|EpisodeNumber2=1|Title=C|ShortSummary=c}}`;
 if (brief(parseEpisodes(resets)) !== 'S1E1 A: a / S1E2 B: b / S2E1 C: c') fail(`parse resets: ${brief(parseEpisodes(resets))}`);
 if (brief(parseEpisodes(resets, 4)) !== 'S4E1 A: a / S4E2 B: b / S4E1 C: c') fail('parse with page season');
+// Air dates (air night): template or prose; an episode out tonight with no summary yet is still listed.
+for (const [raw, iso] of [['{{Start date|2026|11|24}}', '2026-11-24'], ['{{Start date|df=y|2026|3|7}}', '2026-03-07'], ['November 24, 2026', '2026-11-24'], ['TBA', undefined]])
+  if (airDate(raw) !== iso) fail(`airDate(${raw}) = ${airDate(raw)}`);
+const tonight = parseEpisodes('{{Episode list|EpisodeNumber2=1|Title=A|ShortSummary=a|OriginalAirDate={{Start date|2026|1|2}}}}\n{{Episode list|EpisodeNumber2=2|Title=B|OriginalAirDate={{Start date|2026|1|9}}}}');
+if (tonight.map((e) => `${e.episode}:${e.aired}:${e.summary}`).join() !== '1:2026-01-02:a,2:2026-01-09:') fail(`aired: ${JSON.stringify(tonight)}`);
 console.log(process.exitCode ? 'offline parse FAILED' : 'offline parse ok');
 
 // This machine's Wikipedia TCP connect can exceed Node's 250 ms happy-eyeballs default.
@@ -53,7 +58,7 @@ for (const [title, min, max] of shows) {
   // Seasons 1..N and episodes 1..k each: anything else means the season split went wrong.
   [...per.keys()].forEach((s, i) => s !== i + 1 && fail(`${title}: season ${s} out of order`));
   for (const [s, n] of per) if (n.some((e, i) => e !== i + 1)) fail(`${title}: S${s} episodes ${n.join(',')}`);
-  if (episodes.some((e) => !e.summary || !e.title)) fail(`${title}: empty title or summary`);
+  if (episodes.some((e) => !e.title || (!e.summary && !e.aired))) fail(`${title}: empty title or summary`);
   const junk = episodes.find((e) => /\{\{|\}\}|\[\[|\]\]|[<>|]/.test(e.title + e.summary));
   if (junk) fail(`${title}: markup left in S${junk.season}E${junk.episode}`);
 }

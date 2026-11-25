@@ -18,6 +18,8 @@ Spoilers stay blurred with a notice card ("Talks about events after S1·E4"); tr
 - **Pages about your show.** On a page that is itself about the show (a hashtag search, a fan forum, a search for the show), posts that never name it ("so the doctor was behind everything??") are judged too, not cleared by the name filter.
 - **Thumbnails too (YouTube and the demo feed).** Items whose text looks safe get their thumbnail checked: a gravestone or a scoreboard spoils as much as a title.
 - **Knows what you're watching.** Open an episode (a YouTube video titled "S2E3", the demo player, or any tab via **What am I watching here?**) and it asks: *move my spoiler line to E5?* or, for a show you don't protect yet, *hide spoilers after this episode?* One tap; it never changes anything on its own. The episode number comes from the title by rule; Gemini (on-device first) only reads the show's name.
+- **Safe to read now.** Posts it hid are kept in your browser (text and link, the last 60). When you move your line, they are checked again at the new line, and the ones that are safe now are listed in the popup, so you can read the reactions you skipped.
+- **Air night.** When the next episode came out in the last three days (air dates from Wikipedia), it offers once: *hide everything about it until you watch it?* For 48 hours every post that names the show is hidden, no AI needed; recaps of watched episodes still pass. Watching the episode ends it.
 - **Match mode.** Scores, goals and red cards stay hidden until you mark the match watched.
 - **Where was I?** A recap written only from the episodes you have already watched.
 - **Live panel.** Shows on the page what was cleared locally, what the model checked, where (on this device or in the cloud), how long it took and how many bytes of your feed were sent.
@@ -91,7 +93,7 @@ The window on the [landing page](https://buildhybrid-spoiler.web.app) runs the e
 Production: `npm run deploy` (Firebase Hosting) and `npm run build:prod` for the store package.
 
 ## Privacy
-Your shows, progress and settings stay in `chrome.storage.local`. With an on-device model, feed content is judged on your computer and only posts it isn't sure about can go to Gemini, if you allow it; without one, titles and thumbnails of related posts go to Gemini only after you allow cloud checks (the live panel and popup show how many bytes were sent). Details: [privacy policy](https://buildhybrid-spoiler.web.app/privacy.html).
+Your shows, progress, settings and the posts kept for **Safe to read now** stay in `chrome.storage.local`. With an on-device model, feed content is judged on your computer and only posts it isn't sure about can go to Gemini, if you allow it; without one, titles and thumbnails of related posts go to Gemini only after you allow cloud checks (the live panel and popup show how many bytes were sent). Details: [privacy policy](https://buildhybrid-spoiler.web.app/privacy.html).
 
 ## Third-party material
 Demo site icons: [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT, © Paweł Kuna). Demo photos: CC0, from Wikimedia Commons, listed in `web/public/img/demo/CREDITS.md`. If the live profile build for the demo show fails (rate limit, offline), the extension uses a profile saved from an earlier real run (`shared/demo-profile.ts`) and says so in the popup. If the cloud is down or slower than 25 s, sample posts on the demo feed get the verdict recorded in a real run (`web/src/demo-backup.ts`), labelled "recorded run" on the card; nothing else uses recorded verdicts.

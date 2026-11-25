@@ -3,7 +3,8 @@
 // - sample posts: verdicts recorded from real runs of the extension at every episode (so visitors don't burn the quota)
 // - posts you type: judged live through the same engine page (Firebase AI Logic)
 // ?live=1 judges everything live, sample posts too (for filming a real run).
-import { DEMO_MATCH, DEMO_TITLE } from '../../shared/demo-show';
+import { DEMO_MATCH, DEMO_TITLE, demoNext } from '../../shared/demo-show';
+import { recheck } from '../../extension/src/after';
 import { DEMO_PROFILES } from '../../shared/demo-profile';
 import { emptyStats, type FeedItem, type Shield, type SpoilerProfile, type Stats } from '../../shared/types';
 import { samples } from './demo-backup';
@@ -14,16 +15,19 @@ export const clampEp = (n: number) => Math.min(7, Math.max(1, n || 4));
 let episode = clampEp(Number(embedParams.get('ep')));
 export const currentEpisode = () => episode;
 
-const shieldAt = (n: number): Shield => ({ id: 'demo', title: DEMO_TITLE, season: 1, episode: n, active: true, profile: RECORDED[n].profile });
+const shieldAt = (n: number): Shield => ({ id: 'demo', title: DEMO_TITLE, season: 1, episode: n, active: true, profile: { ...RECORDED[n].profile, next: demoNext(n) } });
 const match: Shield = { id: 'demo-match', kind: 'match', title: DEMO_MATCH, active: true, profile: DEMO_PROFILES['demo-match'] };
 const onMatchPage = embedParams.get('view') === 'match';
 const shieldsAt = (n: number) => (onMatchPage ? [shieldAt(n), match] : [shieldAt(n)]);
 const liveRun = embedParams.has('live');
-const store: Record<string, unknown> = { cloudOk: true, showPanel: embedParams.has('panel'), labels: embedParams.has('panel'), shields: shieldsAt(episode) };
+// The shelf outlives the window's reloads (sessionStorage); air night is only offered with ?fresh, so it never interrupts.
+const store: Record<string, unknown> = { cloudOk: true, showPanel: embedParams.has('panel'), labels: embedParams.has('panel'), shields: shieldsAt(episode),
+  shelf: JSON.parse(sessionStorage.getItem('pa-shelf') ?? '[]'), freshAsked: embedParams.has('fresh') ? [] : [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `demo:1x${n}`) };
 type Change = Record<string, { newValue: unknown }>;
 let listeners: ((c: Change) => void)[] = [];
 async function set(o: Record<string, unknown>) {
   Object.assign(store, o);
+  if ('shelf' in o) sessionStorage.setItem('pa-shelf', JSON.stringify(o.shelf));
   const c: Change = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { newValue: v }]));
   listeners.forEach((l) => l(c));
 }
@@ -67,7 +71,10 @@ async function sendMessage(msg: any): Promise<unknown> {
   if (msg.type === 'protect') {
     if (msg.shield.id === 'demo') await setEpisode(msg.shield.episode);
     else if (msg.shield.id !== 'demo-match') return { ok: false, error: 'this window only knows the demo show. Install the extension to add your own' };
-    return { ok: true };
+    // Kept posts are re-checked from the recordings only: a post someone typed stays kept rather than cost a model call.
+    const ask = async (method: string, params: any) =>
+      ((await sendMessage({ type: 'engine', method, params: params.items ? { ...params, items: params.items.filter((it: FeedItem) => !typed(it.text)) } : params })) as any).result;
+    return { ok: true, freed: msg.shield.id === 'demo' ? await recheck(shieldAt(episode), ask, true) : 0 };
   }
   if (msg.type === 'stats') {
     const stats = { ...emptyStats(), ...(store.stats as Stats) } as any;

@@ -2,6 +2,7 @@ import { DEMO_BOUNDARY, DEMO_MATCH, DEMO_TITLE, demoSynopses } from '../../share
 import { emptyStats, type Shield, type Stats } from '../../shared/types';
 import { markers } from '../../shared/episodes';
 import { apply, decide, question } from './watching';
+import { drop, fresh, getShelf, release, strict, STRICT_MS } from './after';
 
 declare const __ENGINE_ORIGIN__: string;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,8 +25,24 @@ function renderStats(s: Stats) {
   $('s-cloud').textContent = fmt(s.cloudCalls);
 }
 
+/** "Safe to read now": posts hidden earlier that a re-check at your new line cleared. */
+async function renderShelf() {
+  const ready = (await getShelf()).filter((x) => x.safe).reverse();
+  $('shelf').hidden = !ready.length;
+  $('shelf-n').textContent = String(ready.length);
+  $('shelf-list').replaceChildren(...ready.map((x) => {
+    const li = document.createElement('li');
+    const a = Object.assign(document.createElement('a'), { href: x.href, textContent: x.text.length > 110 ? `${x.text.slice(0, 108)}…` : x.text });
+    a.onclick = (e) => (e.preventDefault(), chrome.tabs.create({ url: x.href }));
+    li.append(a);
+    return li;
+  }));
+}
+$('shelf-clear').onclick = async () => chrome.storage.local.set({ shelf: (await getShelf()).filter((x) => !x.safe) });
+
 async function render() {
   const shields = await getShields();
+  const shelf = await getShelf();
   $('main').hidden = shields.length === 0;
   $('add').hidden = shields.length > 0; // empty state = setup
   const ul = $('shields');
@@ -39,8 +56,24 @@ async function render() {
     li.querySelector('.t')!.textContent = s.title;
     li.querySelector('.b')!.textContent = match
       ? 'Scores and results hidden until you watch it'
-      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for · ${{ wikipedia: 'from Wikipedia episode summaries', provided: 'from provided summaries', 'model-knowledge': "no episode summaries found, from Gemini's knowledge" }[s.profile?.source ?? 'model-knowledge']}${s.profile?.saved ? ' · saved profile, the cloud was busy' : ''}`;
+      : `Safe up to S${s.season}·E${s.episode} · ${s.profile?.spoilers.length ?? 0} spoilers to watch for${(() => {
+        const n = shelf.filter((x) => x.shield === s.id && !x.safe).length;
+        return n ? ` · ${n} hidden post${n > 1 ? 's' : ''} kept for later` : '';
+      })()} · ${{ wikipedia: 'from Wikipedia episode summaries', provided: 'from provided summaries', 'model-knowledge': "no episode summaries found, from Gemini's knowledge" }[s.profile?.source ?? 'model-knowledge']}${s.profile?.saved ? ' · saved profile, the cloud was busy' : ''}`;
     li.querySelector('.next')!.textContent = match ? 'I watched it' : `I watched E${next}`;
+    // Air night: the next episode just came out.
+    const f = fresh(s);
+    if (f || strict(s)) {
+      const night = Object.assign(document.createElement('div'), { className: 'night' });
+      const on = strict(s);
+      night.textContent = on
+        ? `Air night: everything that names it stays hidden for ${Math.ceil(((s.strictUntil ?? 0) - Date.now()) / 36e5)} more hours, or until you watch E${next}.`
+        : `E${f!.episode} came out ${f!.ago}.`;
+      const b = Object.assign(document.createElement('button'), { className: 'link', textContent: on ? 'Stop' : 'Hide everything about it for 48 h' });
+      b.onclick = async () => setShields((await getShields()).map((x) => (x.id === s.id ? { ...x, strictUntil: on ? undefined : Date.now() + STRICT_MS } : x)));
+      night.append(' ', b);
+      li.querySelector('.b')!.after(night);
+    }
     li.querySelector<HTMLButtonElement>('.recap-btn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget as HTMLButtonElement;
       const box = li.querySelector('.recap') ?? li.appendChild(Object.assign(document.createElement('div'), { className: 'recap' }));
@@ -57,10 +90,10 @@ async function render() {
     const box = li.querySelector('input')!;
     box.checked = s.active;
     box.onchange = async () => setShields((await getShields()).map((x) => (x.id === s.id ? { ...x, active: box.checked } : x)));
-    li.querySelector<HTMLButtonElement>('.del')!.onclick = async () => setShields((await getShields()).filter((x) => x.id !== s.id));
+    li.querySelector<HTMLButtonElement>('.del')!.onclick = async () => (await setShields((await getShields()).filter((x) => x.id !== s.id)), drop(s.id));
     li.querySelector<HTMLButtonElement>('.next')!.onclick = async () =>
       match
-        ? setShields((await getShields()).filter((x) => x.id !== s.id)) // watched: nothing left to protect
+        ? (await release(s.id), setShields((await getShields()).filter((x) => x.id !== s.id))) // watched: nothing left to protect, its posts are safe
         : addShield({ ...s, episode: next });
     ul.append(li);
   }
@@ -136,11 +169,13 @@ panelBox.onchange = () => chrome.storage.local.set({ showPanel: panelBox.checked
 
 chrome.storage.onChanged.addListener((c) => {
   if (c.stats) renderStats((c.stats.newValue as Stats) ?? emptyStats());
-  if (c.shields) render();
+  if (c.shields || c.shelf) render();
+  if (c.shelf) renderShelf();
   if (c.cloudOk) renderConsent();
 });
 chrome.storage.local.get('stats').then(({ stats }) => renderStats((stats as Stats) ?? emptyStats()));
 render();
+renderShelf();
 
 engine('status').then(
   ({ onDevice }) => {
