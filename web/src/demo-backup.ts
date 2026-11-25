@@ -24,10 +24,10 @@ export function samples(profile: SpoilerProfile, episode = DEMO_BOUNDARY.episode
 }
 
 /** Runs the real check; only for the demo show, only when it fails or is slow, falls back to the recorded verdicts. */
-export async function withBackup(check: Promise<JudgeResult>, profile: SpoilerProfile, items: FeedItem[], episode?: number): Promise<JudgeResult> {
+export async function withBackup(check: Promise<JudgeResult>, profile: SpoilerProfile, items: FeedItem[], episode?: number, slowMs = SLOW_MS): Promise<JudgeResult> {
   const rec = samples(profile, episode);
   if (!rec) return check;
-  const slow = new Promise<null>((ok) => setTimeout(ok, SLOW_MS, null));
+  const slow = new Promise<null>((ok) => setTimeout(ok, slowMs, null));
   const got = await Promise.race([check.catch(() => null), slow]);
   if (got) return got;
   check.catch(() => {});

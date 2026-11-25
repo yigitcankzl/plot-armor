@@ -25,7 +25,9 @@ const methods: Record<string, (p: any) => Promise<unknown>> = {
   recap: (p) => recapFor(p.shield, p.provided),
   judge: async (p) => {
     await assertConsent(p.allowCloud);
-    return withBackup(judge(p.profile, p.items, !!p.allowCloud, p.at), p.profile, p.items, p.at?.episode);
+    // An on-device model takes a while per batch on a laptop: give it time before the demo backup steps in.
+    const local = (await onDeviceStatus()) === 'available';
+    return withBackup(judge(p.profile, p.items, !!p.allowCloud, p.at), p.profile, p.items, p.at?.episode, local ? 80_000 : undefined); // under the extension's 90 s
   },
   identify: async (p) => {
     await assertConsent(p.allowCloud); // a page title is your viewing history: same rule as feed text

@@ -71,9 +71,9 @@ async function sendMessage(msg: any): Promise<unknown> {
   if (msg.type === 'protect') {
     if (msg.shield.id === 'demo') await setEpisode(msg.shield.episode);
     else if (msg.shield.id !== 'demo-match') return { ok: false, error: 'this window only knows the demo show. Install the extension to add your own' };
-    // Kept posts are re-checked from the recordings only: a post someone typed stays kept rather than cost a model call.
+    // Kept posts are re-checked from the recordings (live only with ?live): a post someone typed stays kept rather than cost a model call.
     const ask = async (method: string, params: any) =>
-      ((await sendMessage({ type: 'engine', method, params: params.items ? { ...params, items: params.items.filter((it: FeedItem) => !typed(it.text)) } : params })) as any).result;
+      ((await sendMessage({ type: 'engine', method, params: params.items && !liveRun ? { ...params, items: params.items.filter((it: FeedItem) => !typed(it.text)) } : params })) as any).result;
     return { ok: true, freed: msg.shield.id === 'demo' ? await recheck(shieldAt(episode), ask, true) : 0 };
   }
   if (msg.type === 'stats') {
@@ -98,7 +98,7 @@ async function sendMessage(msg: any): Promise<unknown> {
     return {
       ok: true,
       result: {
-        source: liveRun ? answer.result.source : 'recorded',
+        source: liveRun && answer ? answer.result.source : 'recorded',
         verdicts: items.map((it) => {
           if (typed(it.text)) {
             const v = liveBy.get(it.key) ?? { key: it.key, spoiler: true, why: 'not judged' };

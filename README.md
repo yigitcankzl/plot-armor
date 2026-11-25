@@ -57,12 +57,14 @@ The extension's offscreen document embeds our hosted engine page in an iframe (`
 ### A show the code had never seen: The Last of Us
 **148 real YouTube titles** from 8 searches (collected Nov 24, 2026), labelled by hand from Wikipedia's episode summaries for a viewer at S2E3 and **committed before the first model run**. 35 ambiguous titles (whole-season opinions, game footage) are left out.
 
-| 113 scored titles (32 spoilers, 81 safe) | Spoilers caught | Safe items wrongly hidden |
-|---|---|---|
-| Plot Armor, cloud judge, 3 runs | **29–30 / 32 (91–94%)** | **0–2 / 81 (0–2.5%)** |
-| Keyword blocker | 30 / 32 | 78 / 81 |
+| 113 scored titles (32 spoilers, 81 safe) | Spoilers caught | Safe items wrongly hidden | Titles that stayed on this computer |
+|---|---|---|---|
+| Plot Armor, cloud judge, 3 runs (Nov 24) | **29–30 / 32 (91–94%)** | **0–2 / 81 (0–2.5%)** | – |
+| Plot Armor, Gemma 4 on-device + cloud referee, 2 runs (Nov 25) | **30–31 / 32 (94–97%)** | **2–5 / 81 (2.5–6%)** | 60 / 113 |
+| Plot Armor, Gemma 4 on-device, no cloud, 1 run (Nov 25) | 31 / 32 | 41 / 81 | 113 / 113 |
+| Keyword blocker | 30 / 32 | 78 / 81 | 113 / 113 |
 
-Two of the misses left out "The" ("Last of us season 1-2 Recap"), so the name filter never sent them to the judge. That bug is fixed; the numbers above are from before the fix.
+In the Gemma runs, rules settled 47 of the 113 titles without a model, Gemma settled 13 by itself and the cloud referee was asked about 53 (one Linux laptop; a post is only shown on-device when every look agrees, so a slower or less sure model sends more to the referee). Without the referee Gemma hides half the safe titles: unsure posts stay hidden by design. Two of the cloud-run misses left out "The" ("Last of us season 1-2 Recap"), so the name filter never sent them to the judge; that is fixed for the Gemma runs, where the judge saw that title and still missed it once.
 
 ### Severance (141 real titles, viewer at S2E4, 98 scored) — used for tuning
 | 57 spoilers, 41 safe | Spoilers caught | Safe wrongly hidden | Titles that stayed on this computer |

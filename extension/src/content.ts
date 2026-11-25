@@ -286,7 +286,10 @@ async function judgeText() {
     const sent = batch.filter((_, i) => (vs[i].source ?? source) === 'in_cloud'); // on-device: only posts Nano wasn't sure about
     const chars = sent.reduce((n, b) => n + utf8.encode(b.item.text).length, 0); // bytes of feed text sent
     const local = batch.filter((b, i) => !later.includes(b) && ['on_device', 'unsure'].includes(vs[i].source ?? source)).length;
-    stats({ hidden, judgedOnDevice: local, judgedInCloud: sent.length, cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
+    // A replayed verdict (demo feed) counts where it was decided in the recorded run; it sends nothing now.
+    const replayed = (s: string) => batch.filter((b, i) => !later.includes(b) && (vs[i].source ?? source) === s).length;
+    stats({ hidden, judgedOnDevice: local + replayed('recorded_device'), judgedInCloud: sent.length + replayed('recorded'),
+      cloudCalls: Number(sent.length > 0), cloudFeedChars: chars });
     const replay = vs.some((v) => v.source?.startsWith('recorded')); // demo feed only, cloud busy
     if (done) panel.batch(done, hidden, replay ? 'recorded' : source, performance.now() - t0, chars, sent.length);
     if (later.length) panel.failed(later.length, 'retry');

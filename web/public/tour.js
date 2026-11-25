@@ -161,7 +161,7 @@
       // Say what this run really did: the sample verdicts may come from a cloud-only recording.
       const local = dev?.classList.contains('pa-by-dev');
       say(local ? 'The model inside Chrome reads the rest.' : 'In this recorded run, Gemini in the cloud read the rest.');
-      if (dev) await shoot(dev.parentElement, 1.7);
+      if (dev) { await scrollTo(dev.parentElement, 700); await shoot(dev.parentElement, 1.7); }
       await wait(2000);
       say(local ? 'Not sure? The cloud gets that one post, if you allow it.' : "With Chrome's own model, only posts it isn't sure about go there, if you allow it.");
       const asked = local && doc().querySelector('.pa-by-cloud');
