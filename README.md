@@ -2,6 +2,8 @@
 
 **Hides TV and sports spoilers by meaning, not keywords — on YouTube, Reddit and X.** (Verified live on YouTube and on Reddit/X search results; other Reddit/X pages are less tested.) You say where you are ("Severance, watched up to S2E4", or "the match tonight"). The cloud learns once what would spoil it; then every related post and thumbnail you scroll past is judged on your own computer by Chrome's on-device model (Gemini Nano, or Gemma 4 with a flag). Posts that model isn't sure about go to Gemini in the cloud only if you allow it; without an on-device model, the cloud judges them, also only with your consent. Built with **Firebase AI Logic hybrid inference** for #BuildHybridAI 2026.
 
+**Demo video (2:23):** https://youtu.be/vMc1Efmm1uQ · **Try it in your browser:** https://buildhybrid-spoiler.web.app
+
 ![Demo feed with spoilers hidden](assets/feed.png)
 
 ## Try it in 3 steps
